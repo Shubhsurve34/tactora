@@ -98,6 +98,123 @@ export function drawCaption(ctx: CanvasRenderingContext2D, width: number, height
   ctx.fillText(right, width - pad, mid + 1);
 }
 
+/** Splits text into lines that fit `max` pixels wide in the current font. */
+function wrap(ctx: CanvasRenderingContext2D, text: string, max: number): string[] {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && ctx.measureText(next).width > max) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = next;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+/** A step's caption as a lower third, just above the title strip. */
+export function drawNote(ctx: CanvasRenderingContext2D, width: number, height: number, note: string) {
+  if (!note) return;
+  const bar = Math.round(height * 0.072);
+  const size = Math.round(bar * 0.46);
+  ctx.font = `700 ${size}px Arial, Helvetica, sans-serif`;
+  const lines = wrap(ctx, note, width * 0.62).slice(0, 3);
+  const lineH = size * 1.32;
+  const padX = size * 0.9;
+  const padY = size * 0.62;
+  const boxW = Math.max(...lines.map((l) => ctx.measureText(l).width)) + padX * 2 + size * 0.4;
+  const boxH = lines.length * lineH + padY * 2;
+  const x = Math.round(bar * 0.5);
+  const y = height - bar * 1.25 - boxH;
+  ctx.fillStyle = "rgba(9,22,14,0.86)";
+  roundRect(ctx, x, y, boxW, boxH, size * 0.5);
+  ctx.fill();
+  ctx.fillStyle = "#ef6a1a";
+  roundRect(ctx, x, y, size * 0.32, boxH, size * 0.16);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  lines.forEach((l, i) => ctx.fillText(l, x + padX + size * 0.2, y + padY + lineH * (i + 0.5)));
+}
+
+/** Size of a 9:16 reel and the box the upright pitch sits in. */
+export const REEL = { width: 1080, height: 1920, pitch: { x: 60, y: 210, w: 960, h: 1426 } };
+
+/**
+ * Lays out one reel frame: brand and title on top, the upright pitch in the
+ * middle, the step caption and progress underneath.
+ */
+function paintReel(
+  ctx: CanvasRenderingContext2D,
+  bg: CanvasImageSource,
+  fg: CanvasImageSource,
+  title: string,
+  note: string,
+  step: number,
+  steps: number,
+) {
+  const { width: W, height: H, pitch: P } = REEL;
+  ctx.fillStyle = "#0b1510";
+  ctx.fillRect(0, 0, W, H);
+  const glow = ctx.createRadialGradient(W / 2, 0, 0, W / 2, 0, W);
+  glow.addColorStop(0, "rgba(255,250,220,0.16)");
+  glow.addColorStop(1, "rgba(255,250,220,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  // Header: brand chip and title
+  ctx.textBaseline = "middle";
+  ctx.font = "800 34px Arial, Helvetica, sans-serif";
+  const bw = ctx.measureText("Tactora").width + 40;
+  ctx.fillStyle = "#c8f53c";
+  roundRect(ctx, 60, 70, bw, 58, 29);
+  ctx.fill();
+  ctx.fillStyle = "#16201b";
+  ctx.textAlign = "center";
+  ctx.fillText("Tactora", 60 + bw / 2, 100);
+  ctx.textAlign = "right";
+  ctx.fillStyle = "rgba(255,255,255,0.72)";
+  ctx.font = "700 32px Arial, Helvetica, sans-serif";
+  ctx.fillText(`Step ${step + 1} of ${steps}`, W - 60, 100);
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "800 44px Arial, Helvetica, sans-serif";
+  if (title) ctx.fillText(wrap(ctx, title, W - 120)[0] ?? "", 60, 172);
+
+  // Pitch
+  ctx.save();
+  roundRect(ctx, P.x, P.y, P.w, P.h, 28);
+  ctx.clip();
+  ctx.drawImage(bg, P.x, P.y, P.w, P.h);
+  ctx.drawImage(fg, P.x, P.y, P.w, P.h);
+  ctx.restore();
+
+  // Progress dots
+  const dotsY = P.y + P.h + 44;
+  const gap = Math.min(64, (W - 120) / Math.max(1, steps));
+  const startX = W / 2 - (gap * (steps - 1)) / 2;
+  for (let i = 0; i < steps; i++) {
+    ctx.beginPath();
+    ctx.arc(startX + i * gap, dotsY, i === step ? 11 : 7, 0, Math.PI * 2);
+    ctx.fillStyle = i === step ? "#ef6a1a" : i < step ? "#ffffff" : "rgba(255,255,255,0.28)";
+    ctx.fill();
+  }
+
+  // Caption
+  if (note) {
+    ctx.font = "700 46px Arial, Helvetica, sans-serif";
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    wrap(ctx, note, W - 140)
+      .slice(0, 3)
+      .forEach((l, i) => ctx.fillText(l, W / 2, dotsY + 76 + i * 60));
+  }
+}
+
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -153,6 +270,10 @@ async function pickAvc(width: number, height: number): Promise<VideoEncoderConfi
 
 type RecordOpts = {
   svg: () => SVGSVGElement | null;
+  /** "board" is the pitch as drawn; "reel" is a 9:16 frame around an upright pitch. */
+  format?: "board" | "reel";
+  /** Caption for each step. */
+  notes?: string[];
   width: number;
   height: number;
   steps: number;
@@ -164,34 +285,50 @@ type RecordOpts = {
 
 /** Plays the timeline through `show(t)` and turns the SVG into a video. `show` must update the SVG synchronously. */
 export async function recordVideo(opts: RecordOpts): Promise<{ blob: Blob; ext: string }> {
+  const reel = opts.format === "reel";
+  // The canvas is the video frame; the SVG is drawn at its own size inside it.
+  const outW = reel ? REEL.width : opts.width;
+  const outH = reel ? REEL.height : opts.height;
+  const svgW = reel ? REEL.pitch.w : opts.width;
+  const svgH = reel ? REEL.pitch.h : opts.height;
   const canvas = document.createElement("canvas");
-  canvas.width = opts.width;
-  canvas.height = opts.height;
+  canvas.width = outW;
+  canvas.height = outH;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("No canvas.");
 
   const first = opts.svg();
   if (!first) throw new Error("Nothing to record.");
-  const bg = await svgToImage(first, opts.width, opts.height, "bg");
+  const bg = await svgToImage(first, svgW, svgH, "bg");
+  const noteAt = (t: number) => opts.notes?.[Math.max(0, Math.min(opts.steps - 1, Math.ceil(t - 1e-6)))] ?? "";
 
   const paint = async (t: number) => {
     opts.show(t);
     const svg = opts.svg();
     if (!svg) return;
-    const fg = await svgToImage(svg, opts.width, opts.height, "fg");
-    ctx.drawImage(bg, 0, 0, opts.width, opts.height);
-    ctx.drawImage(fg, 0, 0, opts.width, opts.height);
-    drawCaption(ctx, opts.width, opts.height, opts.title, `Step ${Math.min(opts.steps, Math.floor(t + 0.001) + 1)} of ${opts.steps}`);
+    const fg = await svgToImage(svg, svgW, svgH, "fg");
+    const shown = Math.min(opts.steps - 1, Math.floor(t + 0.001));
+    if (reel) {
+      // Counter, dots and caption all follow the step the move is heading into.
+      paintReel(ctx, bg, fg, opts.title, noteAt(t), Math.max(0, Math.min(opts.steps - 1, Math.ceil(t - 1e-6))), opts.steps);
+      return;
+    }
+    ctx.drawImage(bg, 0, 0, outW, outH);
+    ctx.drawImage(fg, 0, 0, outW, outH);
+    drawNote(ctx, outW, outH, noteAt(t));
+    drawCaption(ctx, outW, outH, opts.title, `Step ${shown + 1} of ${opts.steps}`);
   };
 
-  const total = timelineLength(opts.steps, opts.speed) + 500;
-  const config = await pickAvc(opts.width, opts.height);
+  // Reels hold longer on each step so captions can be read on a phone.
+  const speed = reel ? Math.min(opts.speed, 0.8) : opts.speed;
+  const total = timelineLength(opts.steps, speed) + (reel ? 1200 : 500);
+  const config = await pickAvc(outW, outH);
 
   if (config) {
     const target = new ArrayBufferTarget();
     const muxer = new Muxer({
       target,
-      video: { codec: "avc", width: opts.width, height: opts.height, frameRate: FPS },
+      video: { codec: "avc", width: outW, height: outH, frameRate: FPS },
       fastStart: "in-memory",
     });
     let failure: unknown = null;
@@ -206,7 +343,7 @@ export async function recordVideo(opts: RecordOpts): Promise<{ blob: Blob; ext: 
     const frames = Math.ceil((total / 1000) * FPS);
     for (let i = 0; i < frames; i++) {
       if (failure) break;
-      await paint(Math.min(opts.steps - 1, timelineAt((i * 1000) / FPS, opts.steps, opts.speed)));
+      await paint(Math.min(opts.steps - 1, timelineAt((i * 1000) / FPS, opts.steps, speed)));
       const frame = new VideoFrame(canvas, { timestamp: Math.round((i * 1_000_000) / FPS), duration: Math.round(1_000_000 / FPS) });
       encoder.encode(frame, { keyFrame: i % (FPS * 2) === 0 });
       frame.close();
@@ -235,7 +372,7 @@ export async function recordVideo(opts: RecordOpts): Promise<{ blob: Blob; ext: 
   for (;;) {
     const elapsed = performance.now() - start;
     if (elapsed >= total) break;
-    await paint(timelineAt(elapsed, opts.steps, opts.speed));
+    await paint(timelineAt(elapsed, opts.steps, speed));
     opts.onProgress(Math.min(1, elapsed / total));
     await new Promise((r) => requestAnimationFrame(r));
   }

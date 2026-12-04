@@ -13,6 +13,8 @@ export const PITCH_W = 105;
 export const PITCH_H = 68;
 export const HALF = PITCH_W / 2;
 export const MAX_STEPS = 12;
+/** Longest caption a step can carry. */
+export const MAX_NOTE = 140;
 
 export type Team = "home" | "away";
 export type XY = [number, number];
@@ -21,7 +23,8 @@ export type ZoneKind = "press" | "space";
 export type Tool = "move" | "run" | "pass" | "press" | "space" | "mark" | "erase";
 
 export type Player = { id: string; team: Team; num: number; name: string };
-export type Frame = { pos: Record<string, XY>; ball: XY };
+/** One step. `note` is the caption shown while the move plays into this step. */
+export type Frame = { pos: Record<string, XY>; ball: XY; note?: string };
 export type Drawing = { id: string; kind: DrawKind; step: number; x1: number; y1: number; x2: number; y2: number };
 export type Zone = { id: string; kind: ZoneKind; x: number; y: number; w: number; h: number };
 export type Mark = { id: string; from: string; to: string };
@@ -146,7 +149,7 @@ export function defaultBoard(): Board {
     home: { name: "Home", color: HOME_COLOR, formation: "4-3-3" },
     away: { name: "Away", color: AWAY_COLOR, formation: "4-4-2", shown: true },
     players: [...home.players, ...away.players],
-    frames: [{ pos: { ...home.pos, ...away.pos }, ball: [HALF, PITCH_H / 2] }],
+    frames: [{ pos: { ...home.pos, ...away.pos }, ball: [HALF, PITCH_H / 2], note: "" }],
     drawings: [],
     zones: [],
     marks: [],
@@ -164,7 +167,7 @@ export function applyFormation(board: Board, team: Team, formation: string, step
 export function addStep(board: Board, after: number): Board {
   if (board.frames.length >= MAX_STEPS) return board;
   const src = board.frames[after];
-  const copy: Frame = { pos: { ...src.pos }, ball: [...src.ball] as XY };
+  const copy: Frame = { pos: { ...src.pos }, ball: [...src.ball] as XY, note: "" };
   const frames = [...board.frames.slice(0, after + 1), copy, ...board.frames.slice(after + 1)];
   const drawings = board.drawings.map((d) => (d.step > after ? { ...d, step: d.step + 1 } : d));
   return { ...board, frames, drawings };
@@ -182,6 +185,19 @@ export function removeStep(board: Board, index: number): Board {
 export function movePlayer(board: Board, step: number, id: string, at: XY): Board {
   const frames = board.frames.map((f, i) => (i === step ? { ...f, pos: { ...f.pos, [id]: at } } : f));
   return { ...board, frames };
+}
+
+export function setNote(board: Board, step: number, note: string): Board {
+  const frames = board.frames.map((f, i) => (i === step ? { ...f, note: note.slice(0, MAX_NOTE) } : f));
+  return { ...board, frames };
+}
+
+/**
+ * Which step's caption to show at timeline position t. While the board
+ * holds on a step, that step; while it moves, the step it is moving into.
+ */
+export function noteStep(t: number, steps: number): number {
+  return Math.max(0, Math.min(steps - 1, Math.ceil(t - 1e-6)));
 }
 
 export function moveBall(board: Board, step: number, at: XY): Board {
@@ -214,14 +230,16 @@ export function frameAt(board: Board, t: number): Frame {
    on a server. Compact arrays keep links short; deflate shrinks them more
    where the browser supports CompressionStream.
 
-   v2: [2, title, home, away, players, frames, drawings, zones, marks, overlayBits]
+   v2: [2, title, home, away, players, frames, drawings, zones, marks, overlayBits, notes?]
+       notes (one caption per step) is only written when a step has one, and
+       older readers ignore it, so links stay compatible both ways.
    v1 (first release): one frame, positions stored per player.
    -------------------------------------------------------------------------- */
 
 export function pack(board: Board): unknown[] {
   const ids = board.players.map((p) => p.id);
   const idx = new Map(ids.map((id, i) => [id, i]));
-  return [
+  const out: unknown[] = [
     2,
     board.title,
     [board.home.name, board.home.color, board.home.formation],
@@ -233,6 +251,8 @@ export function pack(board: Board): unknown[] {
     board.marks.map((m) => [idx.get(m.from) ?? -1, idx.get(m.to) ?? -1]).filter(([a, b]) => a >= 0 && b >= 0),
     OVERLAY_KEYS.reduce((bits, key, i) => (board.overlays[key] ? bits | (1 << i) : bits), 0),
   ];
+  if (board.frames.some((f) => f.note)) out.push(board.frames.map((f) => f.note ?? ""));
+  return out;
 }
 
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -258,7 +278,7 @@ export function unpack(data: unknown): Board | null {
   if (data[0] === 1) return unpackV1(data);
   if (data[0] !== 2) return null;
 
-  const [, title, home, away, players, frames, drawings, zones, marks, bits] = data as unknown[];
+  const [, title, home, away, players, frames, drawings, zones, marks, bits, notes] = data as unknown[];
   if (!Array.isArray(players) || !Array.isArray(frames) || frames.length === 0) return null;
 
   const counts = { home: 0, away: 0 };
@@ -277,7 +297,8 @@ export function unpack(data: unknown): Board | null {
     outPlayers.forEach((p, i) => {
       pos[p.id] = point(f[2 + i * 2], f[3 + i * 2]);
     });
-    outFrames.push({ pos, ball: point(f[0], f[1]) });
+    const note = Array.isArray(notes) ? str(notes[outFrames.length], MAX_NOTE) : "";
+    outFrames.push({ pos, ball: point(f[0], f[1]), note });
   }
 
   const steps = outFrames.length;
@@ -380,7 +401,7 @@ function unpackV1(data: unknown[]): Board | null {
     home: teamInfo(home, "Home", HOME_COLOR, "4-3-3"),
     away: { ...teamInfo(away, "Away", AWAY_COLOR, "4-4-2"), shown: awayRaw[3] !== 0 },
     players: outPlayers,
-    frames: [{ pos, ball: point(b[0], b[1]) }],
+    frames: [{ pos, ball: point(b[0], b[1]), note: "" }],
     drawings: outDrawings,
     zones: [],
     marks: [],
