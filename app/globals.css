@@ -2074,3 +2074,438 @@ a.btn-line:hover {
 .studio .rail {
   top: 92px;
 }
+
+/* ==========================================================================
+   Step captions, video menu, moves library, presentation mode
+   ========================================================================== */
+
+@keyframes note-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.98);
+  }
+}
+
+/* Caption on the pitch while it plays or sits on a step */
+.step-note {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  max-width: min(640px, calc(100% - 28px));
+  padding: 10px 16px 10px 18px;
+  border-radius: 12px;
+  border-left: 4px solid var(--accent);
+  background: rgba(9, 22, 14, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #fff;
+  font-size: 15.5px;
+  font-weight: 650;
+  line-height: 1.4;
+  text-align: left;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: note-in 0.35s var(--ease) both;
+}
+
+/* Caption editor under the timeline */
+.note-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 14px;
+  background: #16241c;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.note-field span {
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--on-dark-soft);
+  white-space: nowrap;
+}
+
+.note-field input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-size: 14.5px;
+}
+
+.note-field input::placeholder {
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.note-field input:focus {
+  outline: none;
+  border-color: var(--lime);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.note-field input:disabled {
+  opacity: 0.5;
+}
+
+/* Video format menu */
+.menu-wrap {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 25;
+  display: grid;
+  gap: 4px;
+  width: 300px;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--slip);
+  color: var(--ink);
+  box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(22, 32, 27, 0.08);
+  animation: sheet-in 0.18s var(--ease) both;
+}
+
+.menu button {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  text-align: left;
+  transition: background-color 0.15s;
+}
+
+.menu button:hover,
+.menu button:focus-visible {
+  background: var(--paper);
+}
+
+.menu button svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.menu strong {
+  display: block;
+  font-size: 14.5px;
+}
+
+.menu small {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+/* Moves library sheet */
+.sheet-back {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(9, 18, 13, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: fade-in 0.2s ease both;
+}
+
+.sheet {
+  width: min(880px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  padding: 26px;
+  border-radius: 24px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.65);
+  animation: sheet-in 0.3s var(--ease) both;
+}
+
+.sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.sheet-head h2 {
+  font-family: var(--font-display);
+  font-weight: 850;
+  font-stretch: 64%;
+  font-size: 40px;
+  line-height: 1;
+}
+
+.sheet-head p {
+  margin-top: 6px;
+  color: var(--ink-soft);
+}
+
+.moves {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.move-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 18px 18px 16px;
+  border-radius: var(--r-lg);
+  background: var(--slip);
+  text-align: left;
+  box-shadow: 0 14px 30px -22px rgba(22, 32, 27, 0.5);
+  transition: transform 0.2s var(--ease), box-shadow 0.2s;
+}
+
+.move-card:hover,
+.move-card:focus-visible {
+  transform: translateY(-3px);
+  box-shadow: 0 24px 40px -22px rgba(22, 32, 27, 0.55), 0 0 0 2px var(--ink);
+}
+
+.move-meta {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.move-card strong {
+  font-family: var(--font-display);
+  font-weight: 850;
+  font-stretch: 70%;
+  font-size: 24px;
+  line-height: 1.05;
+}
+
+.move-blurb {
+  font-size: 14.5px;
+  color: var(--ink-soft);
+}
+
+.move-open {
+  margin-top: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--accent);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.sheet-note {
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+
+/* Presentation mode */
+.present {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 18px 24px 20px;
+  color: #fff;
+  background-color: var(--stadium);
+  background-image:
+    radial-gradient(circle at 0% 0%, rgba(255, 250, 220, 0.14), transparent 34%),
+    radial-gradient(circle at 100% 0%, rgba(255, 250, 220, 0.14), transparent 34%),
+    radial-gradient(ellipse at 50% 120%, rgba(60, 160, 90, 0.26), transparent 60%);
+  animation: fade-in 0.25s ease both;
+}
+
+.present:focus {
+  outline: none;
+}
+
+.present-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.present-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 850;
+  font-stretch: 66%;
+  font-size: clamp(24px, 3vw, 38px);
+}
+
+.present-count {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.present-close,
+.present-nav {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #fff;
+  transition: background-color 0.15s;
+}
+
+.present-close:hover,
+.present-nav:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.present :focus-visible {
+  outline-color: var(--lime);
+}
+
+.present-stage {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+
+/* Fit the pitch to the space: width-bound or height-bound, whichever is tighter. */
+.present-pitch {
+  width: min(100%, calc((100vh - 290px) * 1.487));
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.present.is-vertical .present-pitch {
+  width: min(100%, calc((100vh - 330px) * 0.6726));
+}
+
+.present-bottom {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+
+.present-note {
+  max-width: 900px;
+  min-height: 1.4em;
+  font-size: clamp(18px, 2.2vw, 26px);
+  font-weight: 650;
+  line-height: 1.35;
+  text-align: center;
+  animation: rise 0.4s var(--ease) both;
+}
+
+.present-note.is-empty {
+  color: rgba(255, 255, 255, 0.45);
+  font-weight: 500;
+}
+
+.present-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.present-dots {
+  display: flex;
+  gap: 8px;
+}
+
+.present-dots button {
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+  transition: background-color 0.2s, transform 0.2s;
+}
+
+.present-dots button.is-past {
+  background: #fff;
+}
+
+.present-dots button[aria-selected="true"] {
+  background: var(--accent);
+  transform: scale(1.35);
+}
+
+/* Bigger tap targets without bigger dots */
+.present-dots button::after {
+  content: "";
+  position: absolute;
+  inset: -12px;
+}
+
+.present-dots button {
+  position: relative;
+}
+
+.present-hint {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+@media (max-width: 640px) {
+  .present {
+    padding: 12px 12px 16px;
+  }
+
+  .present-hint {
+    display: none;
+  }
+
+  .note-field {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 10px;
+  }
+
+  .menu {
+    right: auto;
+    left: 0;
+    width: min(300px, calc(100vw - 48px));
+  }
+
+  .step-note {
+    bottom: 8px;
+    font-size: 13.5px;
+  }
+}

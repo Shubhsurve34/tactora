@@ -235,3 +235,49 @@ export const LanesIcon = (p: IconProps) => (
     <path d="M7.2 17 L17.6 15.2" strokeDasharray="1.2 2" />
   </Icon>
 );
+
+/* Library, presenting and reels ----------------------------------------------- */
+
+/** Three boards on a shelf: ready-made moves. */
+export const LibraryIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3.5" y="4.5" width="5" height="15" rx="1.2" />
+    <rect x="10" y="4.5" width="5" height="15" rx="1.2" />
+    <path d="M16.4 5.8 L19.9 5 L21.6 18.4 L18.1 19.2 Z" />
+  </Icon>
+);
+
+/** A screen on a stand with a play mark: present the move. */
+export const PresentIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3" y="4" width="18" height="12" rx="1.8" />
+    <path d="M12 16 V20 M8.5 20 H15.5" />
+    <path d="M10.4 7.6 V12.4 L14.3 10 Z" fill="currentColor" />
+  </Icon>
+);
+
+/** An upright phone: a 9:16 reel. */
+export const ReelIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="7" y="2.8" width="10" height="18.4" rx="2.2" />
+    <path d="M10.6 9.4 V14.6 L14.6 12 Z" fill="currentColor" />
+  </Icon>
+);
+
+export const ChevronLeftIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M14.5 5.5 L8 12 L14.5 18.5" />
+  </Icon>
+);
+
+export const ChevronRightIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M9.5 5.5 L16 12 L9.5 18.5" />
+  </Icon>
+);
+
+export const ChevronDownIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M6.5 9.5 L12 15 L17.5 9.5" />
+  </Icon>
+);

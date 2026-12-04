@@ -10,7 +10,14 @@ A [ShubhTechIN](https://shubham-portfolio-mu-puce.vercel.app) project, built wit
 - Up to 12 steps per move. Add a step, drag players to where they go next, and Tactora animates between steps with easing.
 - Faded rings and dotted arrows show where each player came from in the previous step.
 - Play, pause, loop, 0.5× to 2× speed.
-- Save the move as a smooth 30 fps MP4, encoded in the browser with WebCodecs (real-time recording as a fallback).
+- A caption on every step, shown as the move plays, in presentation mode and burned into images and videos.
+- Save the move as a smooth 30 fps MP4, encoded in the browser with WebCodecs (real-time recording as a fallback): landscape, or vertical 9:16 for Reels, Shorts and WhatsApp Status.
+
+**Present**
+- Full-screen team-talk view: one step per slide with its caption, players gliding to the next step. Arrow keys or Space to move on, Esc to finish.
+
+**Moves library**
+- Ready-made moves to open and edit: overlapping full-back, gegenpress trap, third-man run, short corner routine.
 
 **Space control**
 - A live Voronoi map of who reaches each patch of grass first, with each team's share of the pitch and of the third it attacks.
@@ -48,6 +55,8 @@ No environment variables are needed.
 
 - `lib/board.ts`: board model, formations, steps, interpolation, share-link encoding (v2, still opens v1 links)
 - `lib/analysis.ts`: space control, team shape, offside, possession, cover shadows, passing lanes
-- `lib/export.ts`: PNG and video export, playback timing
+- `lib/export.ts`: PNG, video and 9:16 reel export, captions, playback timing
+- `lib/library.ts`: the ready-made moves
+- `components/Presenter.tsx`: full-screen presentation mode
 - `components/Pitch.tsx`: the SVG pitch and every overlay
 - `components/TacticsBoard.tsx`: state, tools, timeline, panels

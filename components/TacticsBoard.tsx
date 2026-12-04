@@ -13,6 +13,7 @@ import {
   type Zone,
   type ZoneKind,
   FORMATION_NAMES,
+  MAX_NOTE,
   MAX_STEPS,
   PITCH_H,
   PITCH_W,
@@ -27,23 +28,41 @@ import {
   frameAt,
   moveBall,
   movePlayer,
+  noteStep,
   removeStep,
+  setNote,
 } from "@/lib/board";
-import { canRecordVideo, download, drawCaption, recordVideo, slug, svgToImage, timelineAt, timelineLength } from "@/lib/export";
+import {
+  canRecordVideo,
+  download,
+  drawCaption,
+  drawNote,
+  recordVideo,
+  slug,
+  svgToImage,
+  timelineAt,
+  timelineLength,
+} from "@/lib/export";
+import { type LibraryMove, MOVES } from "@/lib/library";
+import { Presenter } from "./Presenter";
 import { PAD, Pitch } from "./Pitch";
 import { FormationGlyph } from "./FormationGlyph";
 import { Timeline } from "./Timeline";
 import {
   AnalysisIcon,
+  ChevronDownIcon,
   CloseIcon,
   EraseIcon,
   ImageIcon,
+  LibraryIcon,
   LinkIcon,
   MarkIcon,
   MoveIcon,
   NewBoardIcon,
   PassIcon,
+  PresentIcon,
   PressIcon,
+  ReelIcon,
   RunIcon,
   SpaceIcon,
   TeamsIcon,
@@ -95,6 +114,9 @@ export function TacticsBoard() {
   const [canUndo, setCanUndo] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [vertical, setVertical] = useState(false);
+  const [presenting, setPresenting] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [videoMenu, setVideoMenu] = useState(false);
 
   const svgRef = useRef<SVGSVGElement>(null);
   const fieldRef = useRef<SVGGElement>(null);
@@ -104,11 +126,32 @@ export function TacticsBoard() {
   const stepRef = useRef(step);
   const toastTimer = useRef<number | undefined>(undefined);
   const playRef = useRef<{ raf: number; start: number } | null>(null);
+  const overlayOpen = useRef(false);
+  const videoMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     boardRef.current = board;
     stepRef.current = step;
   }, [board, step]);
+
+  useEffect(() => {
+    overlayOpen.current = presenting || libraryOpen;
+  }, [presenting, libraryOpen]);
+
+  // Close the video menu on an outside click or Esc.
+  useEffect(() => {
+    if (!videoMenu) return;
+    const onDown = (e: PointerEvent) => {
+      if (!videoMenuRef.current?.contains(e.target as Node)) setVideoMenu(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setVideoMenu(false);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [videoMenu]);
 
   const steps = board.frames.length;
   const playing = playT !== null;
@@ -284,6 +327,7 @@ export function TacticsBoard() {
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (overlayOpen.current) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "SELECT" || target.isContentEditable)) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
@@ -491,6 +535,7 @@ export function TacticsBoard() {
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error();
       ctx.drawImage(img, 0, 0, w, h);
+      drawNote(ctx, w, h, board.frames[step]?.note ?? "");
       drawCaption(ctx, w, h, board.title, steps > 1 ? `Step ${step + 1} of ${steps}` : "");
       const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
       if (!blob) throw new Error();
@@ -501,7 +546,8 @@ export function TacticsBoard() {
     }
   }
 
-  async function saveVideo() {
+  async function saveVideo(format: "board" | "reel" = "board") {
+    setVideoMenu(false);
     if (steps < 2) {
       say("Add a second step first. The video plays the move step by step.");
       return;
@@ -513,10 +559,14 @@ export function TacticsBoard() {
     stop();
     setSelected(null);
     setRecording(0);
+    // Reels use the upright pitch, so flip it while recording.
+    if (format === "reel") flushSync(() => setVertical(true));
     try {
       const { w, h } = exportSize();
       const { blob, ext } = await recordVideo({
         svg: () => svgRef.current,
+        format,
+        notes: board.frames.map((f) => f.note ?? ""),
         width: w,
         height: h,
         steps,
@@ -525,16 +575,40 @@ export function TacticsBoard() {
         show: (t) => flushSync(() => setPlayT(t)),
         onProgress: (f) => setRecording(f),
       });
-      download(blob, `${slug(board.title)}.${ext}`);
-      say(`Video saved (${ext.toUpperCase()}).`);
+      download(blob, `${slug(board.title)}${format === "reel" ? "-reel" : ""}.${ext}`);
+      say(format === "reel" ? `Reel saved (${ext.toUpperCase()}, 9:16). Ready for Reels, Shorts and Status.` : `Video saved (${ext.toUpperCase()}).`);
     } catch (err) {
       say(err instanceof Error && err.message ? err.message : "Couldn't record the video.");
     } finally {
       setRecording(null);
       setPlayT(null);
       setStep(steps - 1);
+      if (format === "reel") setVertical(window.matchMedia("(max-width: 640px)").matches);
     }
   }
+
+  /* Library and presenting ------------------------------------------------- */
+
+  function openMove(m: LibraryMove) {
+    stop();
+    change(m.board());
+    setStep(0);
+    setSelected(null);
+    setLibraryOpen(false);
+    window.history.replaceState(null, "", window.location.pathname);
+    say(`“${m.title}” loaded with ${m.steps} steps. Press play, or present it.`);
+  }
+
+  function present() {
+    stop();
+    setSelected(null);
+    setPresenting(true);
+  }
+
+  const endPresenting = useCallback((at: number) => {
+    setPresenting(false);
+    setStep(at);
+  }, []);
 
   /* Panel helpers ---------------------------------------------------------- */
 
@@ -564,6 +638,8 @@ export function TacticsBoard() {
   const hint = TOOLS.find(([id]) => id === tool)?.[3] ?? "";
   const busy = recording !== null;
   const hasMarks = board.drawings.length > 0 || board.zones.length > 0 || board.marks.length > 0;
+  const noteIndex = playT !== null ? noteStep(playT, steps) : step;
+  const shownNote = board.frames[noteIndex]?.note ?? "";
 
   return (
     <div className="studio">
@@ -582,20 +658,57 @@ export function TacticsBoard() {
             <NewBoardIcon size={18} />
             <span>New</span>
           </button>
-          <button type="button" className="btn btn-line btn-icon-text" onClick={savePng} disabled={busy}>
-            <ImageIcon size={18} />
-            <span>Image</span>
+          <button type="button" className="btn btn-quiet btn-icon-text" onClick={() => setLibraryOpen(true)} disabled={busy}>
+            <LibraryIcon size={18} />
+            <span>Moves</span>
           </button>
           <button
             type="button"
             className="btn btn-line btn-icon-text"
-            onClick={saveVideo}
-            disabled={busy || steps < 2}
-            title={steps < 2 ? "Add a second step to make a video" : "Record the move as a video"}
+            onClick={present}
+            disabled={busy}
+            title="Show the move full screen, one step at a time"
           >
-            <VideoIcon size={18} />
-            <span>{busy ? `Recording ${Math.round((recording ?? 0) * 100)}%` : "Video"}</span>
+            <PresentIcon size={18} />
+            <span>Present</span>
           </button>
+          <button type="button" className="btn btn-line btn-icon-text" onClick={savePng} disabled={busy}>
+            <ImageIcon size={18} />
+            <span>Image</span>
+          </button>
+          <div className="menu-wrap" ref={videoMenuRef}>
+            <button
+              type="button"
+              className="btn btn-line btn-icon-text"
+              onClick={() => setVideoMenu((v) => !v)}
+              disabled={busy || steps < 2}
+              aria-haspopup="menu"
+              aria-expanded={videoMenu}
+              title={steps < 2 ? "Add a second step to make a video" : "Record the move as a video"}
+            >
+              <VideoIcon size={18} />
+              <span>{busy ? `Recording ${Math.round((recording ?? 0) * 100)}%` : "Video"}</span>
+              {!busy && <ChevronDownIcon size={16} />}
+            </button>
+            {videoMenu && (
+              <div className="menu" role="menu" aria-label="Video format">
+                <button type="button" role="menuitem" onClick={() => saveVideo("board")}>
+                  <VideoIcon size={20} />
+                  <span>
+                    <strong>Landscape</strong>
+                    <small>The whole pitch, for YouTube and laptops</small>
+                  </span>
+                </button>
+                <button type="button" role="menuitem" onClick={() => saveVideo("reel")}>
+                  <ReelIcon size={20} />
+                  <span>
+                    <strong>Vertical 9:16</strong>
+                    <small>For Reels, Shorts and WhatsApp Status</small>
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
           <button type="button" className="btn btn-ink btn-icon-text" onClick={share} disabled={busy}>
             <LinkIcon size={18} />
             <span>Copy link</span>
@@ -685,6 +798,11 @@ export function TacticsBoard() {
                   {shownStep + 1}/{steps}
                 </span>
               </div>
+              {playing && shownNote && (
+                <p key={noteIndex} className="step-note">
+                  {shownNote}
+                </p>
+              )}
               {busy && (
                 <div className="rec-badge" role="status">
                   <span className="rec-dot" aria-hidden="true" />
@@ -708,6 +826,18 @@ export function TacticsBoard() {
               onSpeed={setSpeed}
               onLoop={setLoop}
             />
+
+            <label className="note-field">
+              <span>Step {step + 1} caption</span>
+              <input
+                value={board.frames[step]?.note ?? ""}
+                maxLength={MAX_NOTE}
+                placeholder="What happens in this step? Shows when it plays, presents and in videos."
+                disabled={playing || busy}
+                onFocus={remember}
+                onChange={(e) => setBoard((b) => setNote(b, step, e.target.value))}
+              />
+            </label>
 
             <p className="board-hint">
               {playing
@@ -841,6 +971,41 @@ export function TacticsBoard() {
           <p className="saved-note">Saved on this device as you go.</p>
         </aside>
       </div>
+
+      {libraryOpen && (
+        <div
+          className="sheet-back"
+          onPointerDown={(e) => e.target === e.currentTarget && setLibraryOpen(false)}
+          onKeyDown={(e) => e.key === "Escape" && setLibraryOpen(false)}
+        >
+          <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="library-title">
+            <div className="sheet-head">
+              <div>
+                <h2 id="library-title">Moves library</h2>
+                <p>Ready-made moves with captions. Open one, then play it, present it or make it yours.</p>
+              </div>
+              <button type="button" className="icon-btn" onClick={() => setLibraryOpen(false)} aria-label="Close" autoFocus>
+                <CloseIcon size={20} />
+              </button>
+            </div>
+            <div className="moves">
+              {MOVES.map((m) => (
+                <button key={m.id} type="button" className="move-card" onClick={() => openMove(m)}>
+                  <span className="move-meta">
+                    {m.shapes} · {m.steps} steps
+                  </span>
+                  <strong>{m.title}</strong>
+                  <span className="move-blurb">{m.blurb}</span>
+                  <span className="move-open">Open move</span>
+                </button>
+              ))}
+            </div>
+            <p className="sheet-note">Opening a move replaces the board. Press Ctrl+Z to get your old one back.</p>
+          </div>
+        </div>
+      )}
+
+      {presenting && <Presenter board={board} startStep={step} vertical={vertical} onClose={endPresenting} />}
 
       <div className={`toast${toast ? " is-on" : ""}`} role="status" aria-live="polite">
         {toast}
