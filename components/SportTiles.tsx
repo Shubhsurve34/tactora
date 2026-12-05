@@ -37,7 +37,7 @@ export function SportTiles() {
                 <span className="tile-name">{s.name}</span>
                 <span className="tile-blurb">{s.blurb}</span>
                 <span className="tile-facts">
-                  {s.lengthM} × {s.widthM} m · {players(s)} a side · {sets} set-ups
+                  {s.size ?? `${s.lengthM} × ${s.widthM} m`} · {players(s)} a side · {sets} set-ups
                 </span>
               </span>
               <span className="tile-go">Open board →</span>
@@ -49,7 +49,7 @@ export function SportTiles() {
         <div className="tile tile-soon">
           <span className="tile-text">
             <span className="tile-name">More on the way</span>
-            <span className="tile-blurb">Hockey, kabaddi and volleyball are next.</span>
+            <span className="tile-blurb">Rugby, netball and ultimate frisbee are next.</span>
           </span>
         </div>
       </li>

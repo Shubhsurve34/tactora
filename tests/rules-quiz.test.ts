@@ -77,3 +77,64 @@ describe("quiz links", () => {
     expect(grade(2, 0.33).grade).toBe("close");
   });
 });
+
+import { kabaddiRules, volleyballRules } from "../lib/rules";
+import { SPORT_IDS, dims as sportDims, formationNames } from "../lib/sports";
+import { teamInFormation } from "../lib/board";
+
+const dotsFor = (sportId: "volleyball" | "kabaddi", home: string, away: string): Dot[] => {
+  let b = applyFormation(defaultBoard(sportId), "home", home, 0);
+  b = applyFormation(b, "away", away, 0);
+  return dotsOf(b);
+};
+
+describe("volleyball rotation check", () => {
+  const sport = sportOf("volleyball");
+  it("built-in serve receive and serving set-ups are legal for both sides", () => {
+    for (const home of ["Serve receive (R1)", "Serving (R1)", "Base defence"]) {
+      for (const away of ["Serve receive (R1)", "Serving (R1)"]) {
+        expect(volleyballRules(dotsFor("volleyball", home, away), sport).faults, `${home} v ${away}`).toEqual([]);
+      }
+    }
+  });
+  it("flags a front-row player behind their back-row partner", () => {
+    const dots = dotsFor("volleyball", "Serve receive (R1)", "Serving (R1)");
+    const p3 = dots.find((d) => d.id === "h2")!;
+    p3.x = 4 / sport.m; // middle drops behind position 6
+    const f = volleyballRules(dots, sport).faults;
+    expect(f.some((x) => x.text.startsWith("3 must be nearer the net than 6"))).toBe(true);
+  });
+});
+
+describe("kabaddi raid check", () => {
+  const sport = sportOf("kabaddi");
+  it("a raider at the midline has not crossed the baulk", () => {
+    const r = kabaddiRules(dotsFor("kabaddi", "Raid", "Standard arc"), sport);
+    expect(r.defenders).toBe(7);
+    expect(r.crossedBaulk).toBe(false);
+  });
+  it("the bonus attempt is past the bonus line with 7 defenders", () => {
+    const r = kabaddiRules(dotsFor("kabaddi", "Bonus attempt", "Standard arc"), sport);
+    expect(r.crossedBaulk && r.onBonus).toBe(true);
+  });
+});
+
+describe("every sport's set-ups stay on the surface", () => {
+  it("has players inside the board for every formation", () => {
+    for (const id of SPORT_IDS) {
+      const sport = sportOf(id);
+      const { W, H } = sportDims(sport);
+      for (const team of ["home", "away"] as const) {
+        for (const f of formationNames(sport, team)) {
+          const { pos } = teamInFormation(team, f, sport);
+          for (const [x, y] of Object.values(pos)) {
+            expect(x, `${id} ${f}`).toBeGreaterThanOrEqual(-1);
+            expect(x, `${id} ${f}`).toBeLessThanOrEqual(W + 1);
+            expect(y, `${id} ${f}`).toBeGreaterThanOrEqual(-1);
+            expect(y, `${id} ${f}`).toBeLessThanOrEqual(H + 1);
+          }
+        }
+      }
+    }
+  });
+});

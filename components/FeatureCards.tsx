@@ -30,7 +30,7 @@ const FEATURES: Feature[] = [
   {
     title: "Knows the rules",
     line: "The board checks your set-up against the rulebook.",
-    points: ["Cricket: T20 fielding circle limits", "Cricket: two behind square on the leg side", "Basketball: who is clogging the paint", "Basketball: teammates standing too close"],
+    points: ["Cricket: T20 fielding circle limits", "Basketball: who is clogging the paint", "Volleyball: rotation overlap faults", "Kabaddi: bonus line and super tackle"],
     Icon: RulesIcon,
   },
   {
@@ -40,9 +40,9 @@ const FEATURES: Feature[] = [
     Icon: TeamsIcon,
   },
   {
-    title: "Five sports",
-    line: "Football, futsal, 7-a-side, cricket and basketball.",
-    points: ["Real dimensions for every surface", "Formations, sets and named field placements", "Half-court and final-third views", "Same tools in every sport"],
+    title: "Nine sports",
+    line: "Football, cricket, basketball, hockey, kabaddi, volleyball and more.",
+    points: ["Real dimensions for every surface", "Formations, sets and named positions", "Tools that match each sport", "Rule checks for cricket, basketball, volleyball and kabaddi"],
     Icon: ViewIcon,
   },
   {

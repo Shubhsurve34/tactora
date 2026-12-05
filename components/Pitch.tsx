@@ -100,6 +100,13 @@ export function Pitch({
     const over = rules.outside.length > CRICKET_LIMITS.later;
     rules.outside.forEach((id) => ruleRing.set(id, over ? WARN : OFFSIDE));
     if (rules.legBehind.length > CRICKET_LIMITS.legBehind) rules.legBehind.forEach((id) => ruleRing.set(id, WARN));
+  } else if (rules?.kind === "volleyball") {
+    rules.faults.forEach((f) => {
+      ruleRing.set(f.a, WARN);
+      ruleRing.set(f.b, WARN);
+    });
+  } else if (rules?.kind === "kabaddi") {
+    if (rules.raider && rules.crossedBaulk) ruleRing.set(rules.raider, rules.onBonus && rules.defenders >= 6 ? PASS : OFFSIDE);
   } else if (rules?.kind === "basketball") {
     rules.inPaint.forEach((id) => ruleRing.set(id, rules.inPaint.length > 1 ? WARN : OFFSIDE));
   }
@@ -214,7 +221,17 @@ export function Pitch({
         {/* Zones */}
         {zones.map((z) => {
           const press = z.kind === "press";
-          const zoneWord = press ? (sport.id === "basketball" ? "Help" : "Press") : sport.id === "cricket" ? "Gap" : "Space";
+          const zoneWord = press
+            ? sport.id === "basketball"
+              ? "Help"
+              : sport.id === "kabaddi"
+                ? "Trap"
+                : "Press"
+            : sport.id === "cricket"
+              ? "Gap"
+              : sport.id === "volleyball"
+                ? "Target"
+                : "Space";
           const lx = orient === "up" ? z.x + z.w - 1.1 : z.x + 1.1;
           const ly = down ? z.y + z.h - 1.1 : z.y + 1.1;
           return (
@@ -558,11 +575,13 @@ export function Pitch({
         })}
 
         {/* Ball */}
+        {sport.ball !== "none" && (
         <g className="ball" transform={`translate(${frame.ball[0]} ${frame.ball[1]})`} onPointerDown={onBallDown}>
           <circle r={1.9} fill="transparent" />
           <ellipse cx={0.35} cy={0.7} rx={0.95} ry={0.55} fill="rgba(2,18,8,0.4)" filter="url(#soft)" />
           <BallGlyph sport={sport} />
         </g>
+        )}
         {extra}
       </g>
     </svg>

@@ -5,7 +5,7 @@ import { TacticsBoard } from "@/components/TacticsBoard";
 
 export const metadata: Metadata = {
   title: "Board | Tactora",
-  description: "Draw moves for football, futsal, 7-a-side, cricket and basketball, then play them back.",
+  description: "Draw moves for football, cricket, basketball, hockey, kabaddi, volleyball, handball and more, then play them back.",
   alternates: { canonical: "/board" },
 };
 
