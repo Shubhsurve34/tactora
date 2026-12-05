@@ -7,17 +7,21 @@ import {
   type Drawing,
   type DrawKind,
   type Overlays,
+  type PitchView,
   type Team,
   type Tool,
   type XY,
   type Zone,
   type ZoneKind,
   FORMATION_NAMES,
+  MAX_LABEL,
   MAX_NOTE,
   MAX_STEPS,
   PITCH_H,
   PITCH_W,
   TEAM_COLORS,
+  VIEWS,
+  VIEW_KEYS,
   addStep,
   applyFormation,
   clampX,
@@ -66,6 +70,7 @@ import {
   RunIcon,
   SpaceIcon,
   TeamsIcon,
+  TextIcon,
   UndoIcon,
   VideoIcon,
 } from "./Icons";
@@ -80,7 +85,8 @@ type Drag =
   | { kind: "ball"; dx: number; dy: number; moved: boolean }
   | { kind: "draw"; draw: DrawKind; x1: number; y1: number }
   | { kind: "zone"; zone: ZoneKind; x1: number; y1: number }
-  | { kind: "mark"; from: string };
+  | { kind: "mark"; from: string }
+  | { kind: "label"; id: string; dx: number; dy: number; moved: boolean; startX: number; startY: number };
 
 type IconCmp = (p: { size?: number }) => React.ReactElement;
 
@@ -91,7 +97,8 @@ const TOOLS: [Tool, string, string, string, IconCmp][] = [
   ["press", "Press zone", "Z", "Drag a box where your team should press.", PressIcon],
   ["space", "Space", "S", "Drag a box over space to attack.", SpaceIcon],
   ["mark", "Mark", "M", "Drag from a player to the opponent they mark.", MarkIcon],
-  ["erase", "Erase", "E", "Tap a run, pass, zone or marking link to remove it.", EraseIcon],
+  ["text", "Note", "T", "Tap the pitch to add a text note to this step. Drag a note to move it.", TextIcon],
+  ["erase", "Erase", "E", "Tap a run, pass, zone, note or marking link to remove it.", EraseIcon],
 ];
 
 let idCounter = 0;
@@ -102,6 +109,7 @@ export function TacticsBoard() {
   const [step, setStep] = useState(0);
   const [tool, setTool] = useState<Tool>("move");
   const [selected, setSelected] = useState<string | null>(null);
+  const [selectedLabel, setSelectedLabel] = useState<string | null>(null);
   const [draftLine, setDraftLine] = useState<Drawing | null>(null);
   const [draftZone, setDraftZone] = useState<Zone | null>(null);
   const [draftMark, setDraftMark] = useState<{ from: string; x: number; y: number } | null>(null);
@@ -128,6 +136,7 @@ export function TacticsBoard() {
   const playRef = useRef<{ raf: number; start: number } | null>(null);
   const overlayOpen = useRef(false);
   const videoMenuRef = useRef<HTMLDivElement>(null);
+  const labelInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     boardRef.current = board;
@@ -137,6 +146,13 @@ export function TacticsBoard() {
   useEffect(() => {
     overlayOpen.current = presenting || libraryOpen;
   }, [presenting, libraryOpen]);
+
+  // Put the cursor in the note's text box once the tap that made it is over.
+  useEffect(() => {
+    if (!selectedLabel) return;
+    const id = window.setTimeout(() => labelInputRef.current?.focus({ preventScroll: true }), 0);
+    return () => window.clearTimeout(id);
+  }, [selectedLabel]);
 
   // Close the video menu on an outside click or Esc.
   useEffect(() => {
@@ -192,6 +208,7 @@ export function TacticsBoard() {
     setStep(Math.min(prev.step, prev.board.frames.length - 1));
     setCanUndo(historyRef.current.length > 0);
     setSelected(null);
+    setSelectedLabel(null);
   }, []);
 
   /* Playback --------------------------------------------------------------- */
@@ -298,6 +315,7 @@ export function TacticsBoard() {
     (i: number) => {
       stop();
       setSelected(null);
+      setSelectedLabel(null);
       setStep(Math.max(0, Math.min(boardRef.current.frames.length - 1, i)));
     },
     [stop],
@@ -350,6 +368,7 @@ export function TacticsBoard() {
       if (found) setTool(found[0]);
       else if (key === "escape") {
         setSelected(null);
+        setSelectedLabel(null);
         setTool("move");
       }
     }
@@ -397,6 +416,16 @@ export function TacticsBoard() {
     dragRef.current = { kind: "ball", dx: at.x - frame.ball[0], dy: at.y - frame.ball[1], moved: false };
   }
 
+  function onLabelDown(e: React.PointerEvent, id: string) {
+    if (playing || recording !== null || (tool !== "move" && tool !== "text")) return;
+    const label = board.labels.find((l) => l.id === id);
+    if (!label) return;
+    e.stopPropagation();
+    const at = point(e);
+    capture(e);
+    dragRef.current = { kind: "label", id, dx: at.x - label.x, dy: at.y - label.y, moved: false, startX: at.x, startY: at.y };
+  }
+
   function onPitchDown(e: React.PointerEvent) {
     if (recording !== null) return;
     if (playing) {
@@ -412,8 +441,18 @@ export function TacticsBoard() {
       capture(e);
       dragRef.current = { kind: "zone", zone: tool, x1: at.x, y1: at.y };
       setDraftZone({ id: "draft", kind: tool, x: at.x, y: at.y, w: 0, h: 0 });
+    } else if (tool === "text") {
+      const id = newId("l");
+      // Drop notes that were opened but never written.
+      change((b) => ({
+        ...b,
+        labels: [...b.labels.filter((l) => l.text.trim()), { id, step, x: clampX(at.x), y: clampY(at.y), text: "" }],
+      }));
+      setSelected(null);
+      setSelectedLabel(id);
     } else if (tool === "move") {
       setSelected(null);
+      setSelectedLabel(null);
     }
   }
 
@@ -440,12 +479,15 @@ export function TacticsBoard() {
     }
 
     if (!drag.moved) {
-      if (drag.kind === "player" && Math.hypot(at.x - drag.startX, at.y - drag.startY) < 0.6) return;
+      if ((drag.kind === "player" || drag.kind === "label") && Math.hypot(at.x - drag.startX, at.y - drag.startY) < 0.6) return;
       drag.moved = true;
       remember();
     }
     const next: XY = [clampX(at.x - drag.dx), clampY(at.y - drag.dy)];
-    if (drag.kind === "player") {
+    if (drag.kind === "label") {
+      const id = drag.id;
+      setBoard((b) => ({ ...b, labels: b.labels.map((l) => (l.id === id ? { ...l, x: next[0], y: next[1] } : l)) }));
+    } else if (drag.kind === "player") {
       const id = drag.id;
       setBoard((b) => movePlayer(b, step, id, next));
     } else {
@@ -488,16 +530,22 @@ export function TacticsBoard() {
       return;
     }
     if (drag.kind === "player" && !drag.moved) {
+      setSelectedLabel(null);
       setSelected((s) => (s === drag.id ? null : drag.id));
+    }
+    if (drag.kind === "label" && !drag.moved) {
+      setSelected(null);
+      setSelectedLabel(drag.id);
     }
   }
 
-  function onErase(e: React.PointerEvent, kind: "drawing" | "zone" | "mark", id: string) {
+  function onErase(e: React.PointerEvent, kind: "drawing" | "zone" | "mark" | "label", id: string) {
     if (tool !== "erase" || playing) return;
     e.stopPropagation();
     if (kind === "drawing") change((b) => ({ ...b, drawings: b.drawings.filter((d) => d.id !== id) }));
     if (kind === "zone") change((b) => ({ ...b, zones: b.zones.filter((z) => z.id !== id) }));
     if (kind === "mark") change((b) => ({ ...b, marks: b.marks.filter((m) => m.id !== id) }));
+    if (kind === "label") change((b) => ({ ...b, labels: b.labels.filter((l) => l.id !== id) }));
   }
 
   /* Sharing and export ----------------------------------------------------- */
@@ -516,11 +564,13 @@ export function TacticsBoard() {
 
   const exportSize = () => {
     const scale = 18;
-    const long = Math.round((PITCH_W + PAD * 2) * scale);
-    const short = Math.round((PITCH_H + PAD * 2) * scale);
+    // Follow the pitch as drawn: landscape, upright or a zoomed view.
+    const box = svgRef.current?.viewBox.baseVal;
+    const vw = box?.width || (vertical ? PITCH_H : PITCH_W) + PAD * 2;
+    const vh = box?.height || (vertical ? PITCH_W : PITCH_H) + PAD * 2;
     // Even sizes keep video encoders happy.
     const even = (n: number) => n - (n % 2);
-    return vertical ? { w: even(short), h: even(long) } : { w: even(long), h: even(short) };
+    return { w: even(Math.round(vw * scale)), h: even(Math.round(vh * scale)) };
   };
 
   async function savePng() {
@@ -622,6 +672,12 @@ export function TacticsBoard() {
     change((b) => applyFormation(b, team, formation, step));
   }
 
+  function setView(view: PitchView) {
+    if (view === board.view) return;
+    change((b) => ({ ...b, view }));
+    say(view === "full" ? "Full pitch." : `${VIEWS[view].name}. Your team attacks up the screen.`);
+  }
+
   function toggleOverlay(key: keyof Overlays) {
     setBoard((b) => ({ ...b, overlays: { ...b.overlays, [key]: !b.overlays[key] } }));
   }
@@ -631,13 +687,18 @@ export function TacticsBoard() {
     change(defaultBoard());
     setStep(0);
     setSelected(null);
+    setSelectedLabel(null);
     window.history.replaceState(null, "", window.location.pathname);
   }
 
   const selectedPlayer = board.players.find((p) => p.id === selected) ?? null;
   const hint = TOOLS.find(([id]) => id === tool)?.[3] ?? "";
   const busy = recording !== null;
-  const hasMarks = board.drawings.length > 0 || board.zones.length > 0 || board.marks.length > 0;
+  const hasMarks =
+    board.drawings.length > 0 || board.zones.length > 0 || board.marks.length > 0 || board.labels.some((l) => l.text.trim());
+  const editingLabel = board.labels.find((l) => l.id === selectedLabel && l.step === step) ?? null;
+  const setLabelText = (id: string, text: string) =>
+    setBoard((b) => ({ ...b, labels: b.labels.map((l) => (l.id === id ? { ...l, text: text.slice(0, MAX_LABEL) } : l)) }));
   const noteIndex = playT !== null ? noteStep(playT, steps) : step;
   const shownNote = board.frames[noteIndex]?.note ?? "";
 
@@ -747,9 +808,12 @@ export function TacticsBoard() {
             <button
               type="button"
               className="rail-btn"
-              onClick={() => change((b) => ({ ...b, drawings: [], zones: [], marks: [] }))}
+              onClick={() => {
+                change((b) => ({ ...b, drawings: [], zones: [], marks: [], labels: [] }));
+                setSelectedLabel(null);
+              }}
               disabled={!hasMarks || busy}
-              aria-label="Clear runs, passes, zones and marking"
+              aria-label="Clear runs, passes, zones, notes and marking"
             >
               <CloseIcon size={21} />
               <span className="tip" role="tooltip">
@@ -768,6 +832,7 @@ export function TacticsBoard() {
                 playing={playing}
                 vertical={vertical}
                 selected={selected}
+                selectedLabel={selectedLabel}
                 draftLine={draftLine}
                 draftZone={draftZone}
                 draftMark={draftMark}
@@ -777,6 +842,7 @@ export function TacticsBoard() {
                 onPitchDown={onPitchDown}
                 onPlayerDown={onPlayerDown}
                 onBallDown={onBallDown}
+                onLabelDown={onLabelDown}
                 onErase={onErase}
                 onMove={onMove}
                 onUp={onUp}
@@ -798,6 +864,21 @@ export function TacticsBoard() {
                   {shownStep + 1}/{steps}
                 </span>
               </div>
+              {!busy && (
+                <div className="view-switch" role="group" aria-label="Pitch view">
+                  {VIEW_KEYS.map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      aria-pressed={board.view === v}
+                      title={VIEWS[v].name}
+                      onClick={() => setView(v)}
+                    >
+                      {VIEWS[v].short}
+                    </button>
+                  ))}
+                </div>
+              )}
               {playing && shownNote && (
                 <p key={noteIndex} className="step-note">
                   {shownNote}
@@ -850,6 +931,43 @@ export function TacticsBoard() {
         </section>
 
         <aside className="panel" aria-label="Board settings">
+          {editingLabel && (
+            <div className="card card-player card-label">
+              <div className="card-head">
+                <span className="kit-dot label-dot" aria-hidden="true" />
+                <h2>Note on step {step + 1}</h2>
+                <button type="button" className="icon-btn" onClick={() => setSelectedLabel(null)} aria-label="Done">
+                  <CloseIcon size={18} />
+                </button>
+              </div>
+              <label className="field">
+                <span>Text</span>
+                <input
+                  ref={labelInputRef}
+                  value={editingLabel.text}
+                  maxLength={MAX_LABEL}
+                  placeholder="e.g. Overload here, Trigger the press"
+                  onFocus={remember}
+                  onChange={(e) => setLabelText(editingLabel.id, e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === "Escape") setSelectedLabel(null);
+                  }}
+                />
+              </label>
+              <button
+                type="button"
+                className="btn btn-quiet label-delete"
+                onClick={() => {
+                  const id = editingLabel.id;
+                  change((b) => ({ ...b, labels: b.labels.filter((l) => l.id !== id) }));
+                  setSelectedLabel(null);
+                }}
+              >
+                Delete note
+              </button>
+            </div>
+          )}
+
           {selectedPlayer && (
             <div className="card card-player">
               <div className="card-head">

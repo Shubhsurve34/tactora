@@ -12,6 +12,7 @@ import {
   type Drawing,
   type Frame,
   type Mark,
+  type PitchView,
   type XY,
   type Zone,
   DEFAULT_OVERLAYS,
@@ -40,6 +41,8 @@ type Recipe = {
   start?: Record<string, XY>;
   zones?: Omit<Zone, "id">[];
   marks?: [string, string][];
+  /** Zoom in for moves that happen in one part of the pitch. */
+  view?: PitchView;
   scenes: Scene[];
 };
 
@@ -88,6 +91,7 @@ function build(r: Recipe): Board {
     drawings,
     zones,
     marks,
+    view: r.view ?? "full",
     overlays: { ...DEFAULT_OVERLAYS },
   };
 }
@@ -233,6 +237,7 @@ const RECIPES: { id: string; blurb: string; recipe: Recipe }[] = [
     blurb: "A short corner and a one-two change the angle, then a near-post flick for the back-post runner.",
     recipe: {
       title: "Short corner routine",
+      view: "third",
       home: "4-3-3",
       away: "4-4-2",
       shift: { home: 40 },

@@ -281,3 +281,19 @@ export const ChevronDownIcon = (p: IconProps) => (
     <path d="M6.5 9.5 L12 15 L17.5 9.5" />
   </Icon>
 );
+
+/** A note on the pitch: a speech tag with a T. */
+export const TextIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 5.5 H20 V16 H11 L7 19.5 V16 H4 Z" fill="currentColor" fillOpacity={0.12} />
+    <path d="M8.5 9 H15.5 M12 9 V13.4" />
+  </Icon>
+);
+
+/** Pitch view: a pitch outline with a zoom corner. */
+export const ViewIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3.5" y="5" width="17" height="14" rx="1.5" />
+    <path d="M3.5 12 H20.5 M9 5 V8.5 H15 V5" />
+  </Icon>
+);

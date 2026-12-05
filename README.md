@@ -27,6 +27,10 @@ A [ShubhTechIN](https://shubham-portfolio-mu-puce.vercel.app) project, built wit
 - Back, midfield and front lines found from the gaps in depth, with the distance between them drawn on the pitch.
 - Live offside line for the team on the ball (second-last defender or the ball, never inside the attackers' half), with offside players flagged.
 
+**Notes and pitch views**
+- Text notes anywhere on the grass ("Overload here", "Trigger the press"), one set per step, like runs and passes. Drag to move, erase to remove.
+- Full pitch, attacking half or final third. Zoomed views show your team attacking up the screen, so set pieces and box moves fill the frame, in images, videos, reels and Present too.
+
 **Pressing and zones**
 - Press and space zones, marking links between players.
 - Cover shadows: the passing angles each defender blocks from the ball.
