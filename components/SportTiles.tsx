@@ -9,7 +9,7 @@ function players(sport: Sport): number {
   return Object.values(sport.home)[0].length;
 }
 
-function Mini({ sport }: { sport: Sport }) {
+export function SportMini({ sport }: { sport: Sport }) {
   const { W, H } = dims(sport);
   return (
     <svg className="tile-surface" viewBox={`${-PAD} ${-PAD} ${W + PAD * 2} ${H + PAD * 2}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -32,7 +32,7 @@ export function SportTiles() {
         return (
           <li key={id}>
             <Link className={`tile tile-${id}`} href={`/board?sport=${id}`}>
-              <Mini sport={s} />
+              <SportMini sport={s} />
               <span className="tile-text">
                 <span className="tile-name">{s.name}</span>
                 <span className="tile-blurb">{s.blurb}</span>

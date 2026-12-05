@@ -1252,7 +1252,7 @@ export function TacticsBoard() {
             </div>
             <div className="moves">
               {moves.length === 0 && (
-                <p className="moves-empty">Ready-made {sport.name.toLowerCase()} moves are coming soon. Switch to Football to try the library, or build your own and share it.</p>
+                <p className="moves-empty">Ready-made {sport.name.toLowerCase()} moves are coming soon. Build your own and share it with one link.</p>
               )}
               {moves.map((m) => (
                 <button key={m.id} type="button" className="move-card" onClick={() => openMove(m)}>

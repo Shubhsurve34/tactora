@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LEGAL_LINKS, SITE } from "@/lib/site";
+import { SPORT_IDS, SPORTS } from "@/lib/sports";
 
 /** Shared frame for Privacy, Terms, Refunds and Contact: brand bar, readable column, footer. */
 export function LegalPage({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
@@ -52,6 +53,13 @@ export function SiteFooter() {
   return (
     <footer className="foot wrap">
       <p>Boards save on your device. Share links carry every step, so nothing is stored on a server.</p>
+      <nav className="foot-links foot-sports" aria-label="Tactics boards by sport">
+        {SPORT_IDS.map((id) => (
+          <Link key={id} href={`/tactics-board/${id}`}>
+            {SPORTS[id].name}
+          </Link>
+        ))}
+      </nav>
       <nav className="foot-links" aria-label="Site">
         {LEGAL_LINKS.map(([href, label]) => (
           <Link key={href} href={href}>
