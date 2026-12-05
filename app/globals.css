@@ -2761,3 +2761,60 @@ a.btn-line:hover {
   color: var(--ink-soft);
   font-size: 17px;
 }
+
+/* Install help ------------------------------------------------------------ */
+
+.top-install {
+  gap: 6px;
+}
+
+.install-sheet {
+  max-width: 480px;
+}
+
+.install-steps {
+  display: grid;
+  gap: 12px;
+  margin: 4px 0 6px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.install-steps li {
+  position: relative;
+  padding-left: 40px;
+  line-height: 1.5;
+  counter-increment: step;
+}
+
+.install-steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -2px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--lime);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 14px;
+}
+
+@media (max-width: 640px) {
+  .top-install span {
+    display: none;
+  }
+
+  .top-install {
+    width: 40px;
+    padding: 0;
+  }
+}
+
+.install-sheet .sheet-head h2 {
+  font-size: clamp(26px, 6vw, 34px);
+}
