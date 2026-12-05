@@ -153,6 +153,39 @@ const SPORT_TOOLS: Partial<Record<SportId, ToolDef[]>> = {
     NOTE,
     ERASE,
   ],
+  rugby: [
+    MOVE,
+    ["run", "Run line", "R", "Drag to draw a support or strike run.", RunIcon],
+    ["pass", "Pass", "P", "Drag to draw a pass. Passes go sideways or back.", PassIcon],
+    ["shot", "Kick", "K", "Drag from the kicker to where the kick lands.", ShotIcon],
+    ["press", "Rush zone", "Z", "Drag a box where the defence rushes up.", PressIcon],
+    ["space", "Space", "S", "Drag a box over the space to attack.", SpaceIcon],
+    ["mark", "Tackle", "M", "Drag from a defender to the runner they tackle.", MarkIcon],
+    NOTE,
+    ERASE,
+  ],
+  netball: [
+    MOVE,
+    ["run", "Lead", "R", "Drag to draw a dodge and lead into space.", RunIcon],
+    ["pass", "Pass", "P", "Drag to draw a pass for this step.", PassIcon],
+    ["shot", "Shot", "H", "Drag from the shooter to the post.", ShotIcon],
+    ["space", "Space", "S", "Drag a box over the space to lead into.", SpaceIcon],
+    ["press", "Zone", "Z", "Drag a box where the defence zones.", PressIcon],
+    ["mark", "Mark", "M", "Drag from a defender to the player they mark.", MarkIcon],
+    NOTE,
+    ERASE,
+  ],
+  ultimate: [
+    MOVE,
+    ["run", "Cut", "C", "Drag to draw a cut: in, out or break-side.", RunIcon],
+    ["pass", "Throw", "P", "Drag to draw a short throw for this step.", PassIcon],
+    ["throw", "Huck", "H", "Drag from the thrower to where the long throw lands.", ThrowIcon],
+    ["space", "Lane", "S", "Drag a box over the open lane to cut into.", SpaceIcon],
+    ["press", "Zone", "Z", "Drag a box where the zone or cup sits.", PressIcon],
+    ["mark", "Mark", "M", "Drag from a defender to the player they mark.", MarkIcon],
+    NOTE,
+    ERASE,
+  ],
   cricket: [
     MOVE,
     ["shot", "Shot", "H", "Drag from the batter to where the ball goes.", ShotIcon],
@@ -246,7 +279,7 @@ export function TacticsBoard() {
   const { W: SW, H: SH } = dims(sport);
   const views = viewsFor(sport);
   const surfaceWord =
-    sport.surface === "grass" || sport.surface === "turf" ? "pitch" : sport.surface === "oval" ? "field" : sport.surface === "mat" ? "mat" : "court";
+    sport.id === "ultimate" ? "field" : sport.surface === "grass" || sport.surface === "turf" ? "pitch" : sport.surface === "oval" ? "field" : sport.surface === "mat" ? "mat" : "court";
   const moves = MOVES.filter((m) => m.sport === sport.id);
   const playing = playT !== null;
   const frame = useMemo(

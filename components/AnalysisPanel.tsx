@@ -57,6 +57,8 @@ const RULE_TEXT: Partial<Record<string, [string, string]>> = {
   basketball: ["Paint and spacing", "Who is in the key, and who is too close"],
   volleyball: ["Rotation check", "Overlap faults at the serve"],
   kabaddi: ["Raid check", "Baulk, bonus and super tackle"],
+  rugby: ["Offside line", "Defenders behind the ball, no runners ahead"],
+  netball: ["Playing areas", "Each position stays in its own thirds"],
 };
 
 type Props = {
@@ -357,6 +359,35 @@ function RuleCard({ board, analysis }: { board: Board; analysis: Analysis }) {
             : "Bonus line not reached"}
         </Verdict>
         <Verdict ok={r.defenders > 3}>{r.defenders <= 3 ? "Super tackle is on: a tackle now scores 2" : "Super tackle needs 3 or fewer defenders"}</Verdict>
+      </ul>
+    );
+  }
+  if (r.kind === "rugby") {
+    return (
+      <ul className="rules" aria-label="Offside line">
+        <li className="rule-head">Offside line through the ball</li>
+        <Verdict ok={r.offside.length === 0}>
+          {r.offside.length === 0 ? "Defence is onside, everyone behind the ball" : `${r.offside.length} defender${r.offside.length > 1 ? "s" : ""} offside${list(r.offside)}`}
+        </Verdict>
+        <Verdict ok={r.ahead.length === 0}>
+          {r.ahead.length === 0 ? "Every attacker can take a pass" : `In front of the ball, can't take a pass${list(r.ahead)}`}
+        </Verdict>
+      </ul>
+    );
+  }
+  if (r.kind === "netball") {
+    return (
+      <ul className="rules" aria-label="Playing areas">
+        <li className="rule-head">Playing areas</li>
+        {r.out.length === 0 ? (
+          <Verdict ok>Everyone is in their own area</Verdict>
+        ) : (
+          r.out.map((o) => (
+            <Verdict key={o.id} ok={false}>
+              Offside: {name(o.id)} ({o.pos}) is allowed in the {o.text}
+            </Verdict>
+          ))
+        )}
       </ul>
     );
   }

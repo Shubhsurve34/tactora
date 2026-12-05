@@ -40,9 +40,9 @@ const FEATURES: Feature[] = [
     Icon: TeamsIcon,
   },
   {
-    title: "Nine sports",
-    line: "Football, cricket, basketball, hockey, kabaddi, volleyball and more.",
-    points: ["Real dimensions for every surface", "Formations, sets and named positions", "Tools that match each sport", "Rule checks for cricket, basketball, volleyball and kabaddi"],
+    title: "Twelve sports",
+    line: "Football, cricket, basketball, rugby, hockey, netball, kabaddi, volleyball and more.",
+    points: ["Real dimensions for every surface", "Formations, sets and named positions", "Tools that match each sport", "Rule checks for cricket, basketball, rugby, netball, volleyball and kabaddi"],
     Icon: ViewIcon,
   },
   {

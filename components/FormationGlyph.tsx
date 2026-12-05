@@ -15,6 +15,8 @@ export function FormationGlyph({ formation, color, sport, team = "home" }: { for
     // Handball attack sets sit in the other half, so its glyphs show the whole court.
     if (sport.place === "relative") return [((H - y) / H) * 55, sport.id === "handball" ? 68 - (x / W) * 66 : Math.max(2, 68 - (x / (W / 2)) * 66)];
     if (sport.surface === "oval") return [(y / H) * 55, ((W - x) / W) * 68];
+    // Whole-field sports: the full length, attacking up.
+    if (sport.id === "rugby" || sport.id === "netball" || sport.id === "ultimate") return [((H - y) / H) * 55, ((W - x) / W) * 68];
     // Net or midline sports: the team's own half, net at the top.
     if (sport.id === "volleyball" || sport.id === "kabaddi") {
       const half = W / 2;
@@ -34,6 +36,8 @@ export function FormationGlyph({ formation, color, sport, team = "home" }: { for
       )}
       {sport.surface === "oval" ? (
         <rect x={25.5} y={26} width={4} height={16} className="fg-line" fill="none" />
+      ) : sport.id === "rugby" || sport.id === "netball" || sport.id === "ultimate" ? (
+        <line x1={0} y1={34} x2={55} y2={34} className="fg-line" />
       ) : sport.place === "relative" ? (
         <>
           <line x1={0} y1={0.5} x2={55} y2={0.5} className="fg-line" />
@@ -45,7 +49,7 @@ export function FormationGlyph({ formation, color, sport, team = "home" }: { for
       {Object.values(pos).map((p, i) => {
         const [cx, cy] = place(p);
         const gk = keeper && i === 0;
-        const r = sport.surface === "oval" ? 3.2 : gk ? 3.4 : 4.4;
+        const r = sport.surface === "oval" || sport.id === "rugby" ? 3.2 : gk ? 3.4 : 4.4;
         return <circle key={i} cx={cx} cy={cy} r={r} fill={gk ? "currentColor" : color} className={gk ? "fg-keeper" : undefined} />;
       })}
     </svg>

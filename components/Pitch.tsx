@@ -107,6 +107,11 @@ export function Pitch({
     });
   } else if (rules?.kind === "kabaddi") {
     if (rules.raider && rules.crossedBaulk) ruleRing.set(rules.raider, rules.onBonus && rules.defenders >= 6 ? PASS : OFFSIDE);
+  } else if (rules?.kind === "rugby") {
+    // Attackers ahead of the ball are listed in the rule card only; ringing them crowds set pieces.
+    rules.offside.forEach((id) => ruleRing.set(id, OFFSIDE));
+  } else if (rules?.kind === "netball") {
+    rules.out.forEach((o) => ruleRing.set(o.id, OFFSIDE));
   } else if (rules?.kind === "basketball") {
     rules.inPaint.forEach((id) => ruleRing.set(id, rules.inPaint.length > 1 ? WARN : OFFSIDE));
   }
@@ -226,7 +231,11 @@ export function Pitch({
               ? "Help"
               : sport.id === "kabaddi"
                 ? "Trap"
-                : "Press"
+                : sport.id === "rugby"
+                  ? "Rush"
+                  : sport.id === "netball" || sport.id === "ultimate"
+                    ? "Zone"
+                    : "Press"
             : sport.id === "cricket"
               ? "Gap"
               : sport.id === "volleyball"
@@ -381,6 +390,19 @@ export function Pitch({
               clipPath="url(#oval-clip)"
             />
           </g>
+        )}
+        {rules?.kind === "rugby" && (
+          <line
+            pointerEvents="none"
+            x1={rules.line}
+            y1={0}
+            x2={rules.line}
+            y2={PITCH_H}
+            stroke={rules.offside.length ? OFFSIDE : "#ffffff"}
+            strokeOpacity={0.7}
+            strokeWidth={0.35}
+            strokeDasharray="1.2 0.9"
+          />
         )}
         {rules?.kind === "basketball" && (
           <g pointerEvents="none">
