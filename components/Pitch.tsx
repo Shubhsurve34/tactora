@@ -6,7 +6,7 @@ import { viewStart } from "@/lib/board";
 import { dims, sportOf } from "@/lib/sports";
 import { COURT, CRICKET, CRICKET_LIMITS } from "@/lib/rules";
 import { BallGlyph, Markings, SurfaceBg, SurfaceDefs } from "./Surface";
-import { cometPath, curvePath, darken, lighten, passStroke, runStroke, textOn } from "@/lib/strokes";
+import { cometPath, curvePath, darken, dribbleStroke, lighten, passStroke, runStroke, screenStroke, textOn } from "@/lib/strokes";
 import type { Analysis } from "./useAnalysis";
 
 export const PAD = 4;
@@ -45,6 +45,9 @@ const OFFSIDE = "#ffd60a";
 const RUN = "#ffffff";
 const PASS = "#d9ff5c";
 const WARN = "#ff5a3c";
+const SCREEN = "#ffd60a";
+/** Colours for the dotted and solid strokes, by kind. */
+const STROKE_COLOR: Record<string, string> = { run: RUN, pass: PASS, shot: "#ff9f1c", throw: "#7fd8ff", dribble: RUN, screen: SCREEN };
 
 export function Pitch({
   board,
@@ -211,6 +214,7 @@ export function Pitch({
         {/* Zones */}
         {zones.map((z) => {
           const press = z.kind === "press";
+          const zoneWord = press ? (sport.id === "basketball" ? "Help" : "Press") : sport.id === "cricket" ? "Gap" : "Space";
           const lx = orient === "up" ? z.x + z.w - 1.1 : z.x + 1.1;
           const ly = down ? z.y + z.h - 1.1 : z.y + 1.1;
           return (
@@ -228,9 +232,9 @@ export function Pitch({
               />
               {z.w > 7 && z.h > 4 && (
                 <g transform={`translate(${lx} ${ly})${upright}`}>
-                  <rect x={0} y={down ? -2.4 : 0} width={press ? 6.2 : 6.6} height={2.4} rx={1.2} fill={press ? "rgba(214,52,32,0.92)" : "rgba(22,32,27,0.82)"} />
+                  <rect x={0} y={down ? -2.4 : 0} width={zoneWord.length * 0.95 + 2.4} height={2.4} rx={1.2} fill={press ? "rgba(214,52,32,0.92)" : "rgba(22,32,27,0.82)"} />
                   <text
-                    x={press ? 3.1 : 3.3}
+                    x={(zoneWord.length * 0.95 + 2.4) / 2}
                     y={down ? -1.2 : 1.2}
                     textAnchor="middle"
                     dominantBaseline="central"
@@ -239,7 +243,7 @@ export function Pitch({
                     fontFamily={BODY}
                     fill={press ? "#ffffff" : PASS}
                   >
-                    {press ? "Press" : "Space"}
+                    {zoneWord}
                   </text>
                 </g>
               )}
@@ -406,11 +410,33 @@ export function Pitch({
           {lines.map((d) => {
             const a = { x: d.x1, y: d.y1 };
             const b = { x: d.x2, y: d.y2 };
-            const s = d.kind === "run" ? runStroke(a, b) : passStroke(a, b);
-            const fill = d.kind === "run" ? RUN : PASS;
+            const hit = <path d={`M${a.x} ${a.y} L${b.x} ${b.y}`} stroke="transparent" strokeWidth={2.6} fill="none" />;
+            if (d.kind === "dribble") {
+              const s = dribbleStroke(a, b);
+              return (
+                <g key={d.id} className="drawing" onPointerDown={(e) => onErase(e, "drawing", d.id)}>
+                  {hit}
+                  <path d={s.line} stroke={RUN} strokeWidth={0.32} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+                  <path d={s.head} fill={RUN} />
+                </g>
+              );
+            }
+            if (d.kind === "screen") {
+              const s = screenStroke(a, b);
+              return (
+                <g key={d.id} className="drawing" onPointerDown={(e) => onErase(e, "drawing", d.id)}>
+                  {hit}
+                  <path d={s.line} stroke={SCREEN} strokeWidth={0.38} strokeLinecap="round" />
+                  <path d={s.bar} stroke={SCREEN} strokeWidth={0.7} strokeLinecap="round" />
+                </g>
+              );
+            }
+            const solid = d.kind === "run";
+            const s = solid ? runStroke(a, b) : passStroke(a, b);
+            const fill = STROKE_COLOR[d.kind];
             return (
               <g key={d.id} className="drawing" onPointerDown={(e) => onErase(e, "drawing", d.id)}>
-                <path d={curvePath(a, b, d.kind === "run" ? 0.12 : 0.08)} stroke="transparent" strokeWidth={2.6} fill="none" />
+                <path d={curvePath(a, b, solid ? 0.12 : 0.08)} stroke="transparent" strokeWidth={2.6} fill="none" />
                 {s.body && <path d={s.body} fill={fill} />}
                 {s.dots.map((p, i) => (
                   <circle key={i} cx={p.x} cy={p.y} r={0.3} fill={fill} />

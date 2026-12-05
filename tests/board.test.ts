@@ -8,6 +8,7 @@ import {
   encodeBoard,
   frameAt,
   movePlayer,
+  pack,
   removeStep,
   teamInFormation,
   unpack,
@@ -142,5 +143,15 @@ describe("share links", () => {
     expect(b?.players[0].num).toBe(99);
     expect(b?.players[0].name.length).toBe(24);
     expect(b?.marks).toEqual([]);
+  });
+});
+
+describe("sport drawing kinds", () => {
+  it("round-trips dribbles, screens, shots and throws", () => {
+    const b = defaultBoard("basketball");
+    const kinds = ["run", "pass", "dribble", "screen", "shot", "throw"] as const;
+    b.drawings = kinds.map((kind, i) => ({ id: `d${i}`, kind, step: 0, x1: 10, y1: 10 + i, x2: 20, y2: 12 + i }));
+    const back = unpack(pack(b))!;
+    expect(back.drawings.map((d) => d.kind)).toEqual([...kinds]);
   });
 });

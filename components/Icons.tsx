@@ -305,3 +305,41 @@ export const RulesIcon = (p: IconProps) => (
     <path d="M8.8 12 L11.2 14.4 L15.4 9.6" />
   </Icon>
 );
+
+/** A dribble: the wavy line from basketball diagrams. */
+export const DribbleIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3.5 18 C5 15.5 6.5 19.5 8 17 S11 14.5 12.5 13 S15.5 12 16.6 9.6" />
+    <path d="M14.4 7.4 L18.8 7.2 L18 11.6" />
+  </Icon>
+);
+
+/** A screen: a path that ends in a bar where the screener plants. */
+export const ScreenIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 19 L15 9" />
+    <path d="M11.6 5.6 L18.4 12.4" strokeWidth={2.4} />
+  </Icon>
+);
+
+/** A shot off the bat: the bat and the ball's path. */
+export const ShotIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4.2 19.8 L7.4 16.6" strokeWidth={2.2} />
+    <path d="M7 17 L12.6 11.4 L14.6 13.4 L9 19 Z" fill="currentColor" fillOpacity={0.15} />
+    <g fill="currentColor" stroke="none">
+      <circle cx="15.6" cy="9.2" r="1" />
+      <circle cx="18.2" cy="6.6" r="1" />
+    </g>
+    <circle cx="20.4" cy="4.2" r="1.5" />
+  </Icon>
+);
+
+/** A throw back to the stumps. */
+export const ThrowIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="5" cy="6" r="1.8" />
+    <path d="M6.8 7.6 C 10 10, 12.5 13, 14.6 16.6" strokeDasharray="1.6 1.8" />
+    <path d="M17 13 V21 M19.4 13 V21 M21.8 13 V21" strokeWidth={1.4} />
+  </Icon>
+);
