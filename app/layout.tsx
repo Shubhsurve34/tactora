@@ -5,11 +5,9 @@ import "@fontsource/hanken-grotesk/600.css";
 import "@fontsource/hanken-grotesk/700.css";
 import { Analytics } from "@vercel/analytics/next";
 import { ServiceWorker } from "@/components/AppShell";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-const SITE_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
-  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-  : "https://tactora-gray.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

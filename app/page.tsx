@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { InstallButton } from "@/components/AppShell";
+import { SiteFooter } from "@/components/LegalPage";
 import { TacticsBoard } from "@/components/TacticsBoard";
 
 const TICKER = ["Build-up", "4-3-3", "High press", "4-4-2", "Overload the wing", "3-5-2", "Counter", "4-2-3-1"];
@@ -142,20 +143,7 @@ export default function Home() {
         </article>
       </section>
 
-      <footer className="foot wrap">
-        <p>Boards save on your device. Share links carry every step, so nothing is stored on a server.</p>
-        <p>
-          Tactora is part of{" "}
-          <a href="https://shubham-portfolio-mu-puce.vercel.app" target="_blank" rel="noopener noreferrer">
-            ShubhTech<span className="in">IN</span>
-          </a>
-          {" · "}
-          Also try{" "}
-          <a href="https://dropzuu.vercel.app" target="_blank" rel="noopener noreferrer">
-            Dropzuu
-          </a>
-        </p>
-      </footer>
+      <SiteFooter />
     </>
   );
 }
