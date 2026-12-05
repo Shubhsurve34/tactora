@@ -12,6 +12,7 @@
   "dependencies": {
     "@fontsource-variable/anybody": "^5",
     "@fontsource/hanken-grotesk": "^5",
+    "@vercel/analytics": "^2.0.1",
     "d3-delaunay": "^6.0.6",
     "mp4-muxer": "^5.2.2",
     "next": "^16.4.6",
