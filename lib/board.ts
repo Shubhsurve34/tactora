@@ -15,12 +15,16 @@ export const HALF = PITCH_W / 2;
 export const MAX_STEPS = 12;
 /** Longest caption a step can carry. */
 export const MAX_NOTE = 140;
+/** Longest text note on the pitch. */
+export const MAX_LABEL = 40;
 
 export type Team = "home" | "away";
 export type XY = [number, number];
 export type DrawKind = "run" | "pass";
 export type ZoneKind = "press" | "space";
-export type Tool = "move" | "run" | "pass" | "press" | "space" | "mark" | "erase";
+export type Tool = "move" | "run" | "pass" | "press" | "space" | "mark" | "text" | "erase";
+/** How much of the pitch is shown: all of it, the half home attacks, or the final third. */
+export type PitchView = "full" | "half" | "third";
 
 export type Player = { id: string; team: Team; num: number; name: string };
 /** One step. `note` is the caption shown while the move plays into this step. */
@@ -28,6 +32,19 @@ export type Frame = { pos: Record<string, XY>; ball: XY; note?: string };
 export type Drawing = { id: string; kind: DrawKind; step: number; x1: number; y1: number; x2: number; y2: number };
 export type Zone = { id: string; kind: ZoneKind; x: number; y: number; w: number; h: number };
 export type Mark = { id: string; from: string; to: string };
+/** A text note on the grass, shown on one step like runs and passes. */
+export type Label = { id: string; step: number; x: number; y: number; text: string };
+
+/**
+ * Pitch views. `x0` is where the view starts along the pitch; zoomed views
+ * show home attacking up the screen, so set pieces get the whole frame.
+ */
+export const VIEWS: Record<PitchView, { x0: number; name: string; short: string }> = {
+  full: { x0: 0, name: "Full pitch", short: "Full" },
+  half: { x0: HALF - 3, name: "Attacking half", short: "Half" },
+  third: { x0: 64, name: "Final third", short: "Third" },
+};
+export const VIEW_KEYS: PitchView[] = ["full", "half", "third"];
 
 export type Overlays = {
   control: boolean;
@@ -50,6 +67,8 @@ export type Board = {
   drawings: Drawing[];
   zones: Zone[];
   marks: Mark[];
+  labels: Label[];
+  view: PitchView;
   overlays: Overlays;
 };
 
@@ -153,6 +172,8 @@ export function defaultBoard(): Board {
     drawings: [],
     zones: [],
     marks: [],
+    labels: [],
+    view: "full",
     overlays: { ...DEFAULT_OVERLAYS },
   };
 }
@@ -170,7 +191,8 @@ export function addStep(board: Board, after: number): Board {
   const copy: Frame = { pos: { ...src.pos }, ball: [...src.ball] as XY, note: "" };
   const frames = [...board.frames.slice(0, after + 1), copy, ...board.frames.slice(after + 1)];
   const drawings = board.drawings.map((d) => (d.step > after ? { ...d, step: d.step + 1 } : d));
-  return { ...board, frames, drawings };
+  const labels = board.labels.map((l) => (l.step > after ? { ...l, step: l.step + 1 } : l));
+  return { ...board, frames, drawings, labels };
 }
 
 export function removeStep(board: Board, index: number): Board {
@@ -179,7 +201,10 @@ export function removeStep(board: Board, index: number): Board {
   const drawings = board.drawings
     .filter((d) => d.step !== index)
     .map((d) => (d.step > index ? { ...d, step: d.step - 1 } : d));
-  return { ...board, frames, drawings };
+  const labels = board.labels
+    .filter((l) => l.step !== index)
+    .map((l) => (l.step > index ? { ...l, step: l.step - 1 } : l));
+  return { ...board, frames, drawings, labels };
 }
 
 export function movePlayer(board: Board, step: number, id: string, at: XY): Board {
@@ -230,9 +255,10 @@ export function frameAt(board: Board, t: number): Frame {
    on a server. Compact arrays keep links short; deflate shrinks them more
    where the browser supports CompressionStream.
 
-   v2: [2, title, home, away, players, frames, drawings, zones, marks, overlayBits, notes?]
-       notes (one caption per step) is only written when a step has one, and
-       older readers ignore it, so links stay compatible both ways.
+   v2: [2, title, home, away, players, frames, drawings, zones, marks, overlayBits, notes?, labels?, view?]
+       notes (one caption per step), labels ([step, x, y, text]) and view
+       (0 full, 1 half, 2 third) are only written when used, and older
+       readers ignore them, so links stay compatible both ways.
    v1 (first release): one frame, positions stored per player.
    -------------------------------------------------------------------------- */
 
@@ -251,8 +277,14 @@ export function pack(board: Board): unknown[] {
     board.marks.map((m) => [idx.get(m.from) ?? -1, idx.get(m.to) ?? -1]).filter(([a, b]) => a >= 0 && b >= 0),
     OVERLAY_KEYS.reduce((bits, key, i) => (board.overlays[key] ? bits | (1 << i) : bits), 0),
   ];
-  if (board.frames.some((f) => f.note)) out.push(board.frames.map((f) => f.note ?? ""));
-  return out;
+  const notes = board.frames.some((f) => f.note) ? board.frames.map((f) => f.note ?? "") : 0;
+  const labels = board.labels
+    .filter((l) => l.text.trim())
+    .map((l) => [l.step, round(l.x), round(l.y), l.text.slice(0, MAX_LABEL)]);
+  const view = VIEW_KEYS.indexOf(board.view);
+  const extras: unknown[] = [notes, labels.length ? labels : 0, view > 0 ? view : 0];
+  while (extras.length && extras[extras.length - 1] === 0) extras.pop();
+  return out.concat(extras);
 }
 
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -278,7 +310,7 @@ export function unpack(data: unknown): Board | null {
   if (data[0] === 1) return unpackV1(data);
   if (data[0] !== 2) return null;
 
-  const [, title, home, away, players, frames, drawings, zones, marks, bits, notes] = data as unknown[];
+  const [, title, home, away, players, frames, drawings, zones, marks, bits, notes, labels, view] = data as unknown[];
   if (!Array.isArray(players) || !Array.isArray(frames) || frames.length === 0) return null;
 
   const counts = { home: 0, away: 0 };
@@ -345,6 +377,18 @@ export function unpack(data: unknown): Board | null {
     });
   }
 
+  const outLabels: Label[] = [];
+  if (Array.isArray(labels)) {
+    labels.slice(0, 60).forEach((l, i) => {
+      if (!Array.isArray(l) || !isNum(l[1]) || !isNum(l[2])) return;
+      const text = str(l[3], MAX_LABEL).trim();
+      if (!text) return;
+      const step = isNum(l[0]) ? Math.max(0, Math.min(steps - 1, Math.round(l[0]))) : 0;
+      const [x, y] = point(l[1], l[2]);
+      outLabels.push({ id: `l${i}`, step, x, y, text });
+    });
+  }
+
   const flags = isNum(bits) ? bits : 0;
   const overlays = { ...DEFAULT_OVERLAYS };
   OVERLAY_KEYS.forEach((key, i) => {
@@ -361,6 +405,8 @@ export function unpack(data: unknown): Board | null {
     drawings: outDrawings,
     zones: outZones,
     marks: outMarks,
+    labels: outLabels,
+    view: (isNum(view) && VIEW_KEYS[view]) || "full",
     overlays,
   };
 }
@@ -405,6 +451,8 @@ function unpackV1(data: unknown[]): Board | null {
     drawings: outDrawings,
     zones: [],
     marks: [],
+    labels: [],
+    view: "full",
     overlays: { ...DEFAULT_OVERLAYS },
   };
 }

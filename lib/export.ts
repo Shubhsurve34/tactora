@@ -144,6 +144,22 @@ export function drawNote(ctx: CanvasRenderingContext2D, width: number, height: n
 /** Size of a 9:16 reel and the box the upright pitch sits in. */
 export const REEL = { width: 1080, height: 1920, pitch: { x: 60, y: 210, w: 960, h: 1426 } };
 
+type Box = { x: number; y: number; w: number; h: number };
+
+/** Where a pitch of this aspect (width / height) sits in a reel: as wide as fits, from the top of the pitch area. */
+export function reelBox(aspect: number): Box {
+  const P = REEL.pitch;
+  let w = P.w;
+  let h = w / aspect;
+  if (h > P.h) {
+    h = P.h;
+    w = h * aspect;
+  }
+  w = Math.round(w);
+  h = Math.round(h);
+  return { x: Math.round(P.x + (P.w - w) / 2), y: P.y, w, h };
+}
+
 /**
  * Lays out one reel frame: brand and title on top, the upright pitch in the
  * middle, the step caption and progress underneath.
@@ -152,12 +168,13 @@ function paintReel(
   ctx: CanvasRenderingContext2D,
   bg: CanvasImageSource,
   fg: CanvasImageSource,
+  P: Box,
   title: string,
   note: string,
   step: number,
   steps: number,
 ) {
-  const { width: W, height: H, pitch: P } = REEL;
+  const { width: W, height: H } = REEL;
   ctx.fillStyle = "#0b1510";
   ctx.fillRect(0, 0, W, H);
   const glow = ctx.createRadialGradient(W / 2, 0, 0, W / 2, 0, W);
@@ -286,19 +303,21 @@ type RecordOpts = {
 /** Plays the timeline through `show(t)` and turns the SVG into a video. `show` must update the SVG synchronously. */
 export async function recordVideo(opts: RecordOpts): Promise<{ blob: Blob; ext: string }> {
   const reel = opts.format === "reel";
+  const first = opts.svg();
+  if (!first) throw new Error("Nothing to record.");
   // The canvas is the video frame; the SVG is drawn at its own size inside it.
+  const vb = first.viewBox.baseVal;
+  const box = reelBox(vb && vb.height ? vb.width / vb.height : REEL.pitch.w / REEL.pitch.h);
   const outW = reel ? REEL.width : opts.width;
   const outH = reel ? REEL.height : opts.height;
-  const svgW = reel ? REEL.pitch.w : opts.width;
-  const svgH = reel ? REEL.pitch.h : opts.height;
+  const svgW = reel ? box.w : opts.width;
+  const svgH = reel ? box.h : opts.height;
   const canvas = document.createElement("canvas");
   canvas.width = outW;
   canvas.height = outH;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("No canvas.");
 
-  const first = opts.svg();
-  if (!first) throw new Error("Nothing to record.");
   const bg = await svgToImage(first, svgW, svgH, "bg");
   const noteAt = (t: number) => opts.notes?.[Math.max(0, Math.min(opts.steps - 1, Math.ceil(t - 1e-6)))] ?? "";
 
@@ -310,7 +329,7 @@ export async function recordVideo(opts: RecordOpts): Promise<{ blob: Blob; ext: 
     const shown = Math.min(opts.steps - 1, Math.floor(t + 0.001));
     if (reel) {
       // Counter, dots and caption all follow the step the move is heading into.
-      paintReel(ctx, bg, fg, opts.title, noteAt(t), Math.max(0, Math.min(opts.steps - 1, Math.ceil(t - 1e-6))), opts.steps);
+      paintReel(ctx, bg, fg, box, opts.title, noteAt(t), Math.max(0, Math.min(opts.steps - 1, Math.ceil(t - 1e-6))), opts.steps);
       return;
     }
     ctx.drawImage(bg, 0, 0, outW, outH);

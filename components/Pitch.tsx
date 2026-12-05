@@ -2,7 +2,7 @@
 
 import type { RefObject } from "react";
 import type { Board, Drawing, Frame, XY, Zone } from "@/lib/board";
-import { PITCH_H, PITCH_W } from "@/lib/board";
+import { PITCH_H, PITCH_W, VIEWS } from "@/lib/board";
 import { cometPath, curvePath, darken, lighten, passStroke, runStroke, textOn } from "@/lib/strokes";
 import type { Analysis } from "./useAnalysis";
 
@@ -16,6 +16,7 @@ type Props = {
   playing: boolean;
   vertical: boolean;
   selected: string | null;
+  selectedLabel?: string | null;
   draftLine: Drawing | null;
   draftZone: Zone | null;
   draftMark: { from: string; x: number; y: number } | null;
@@ -25,7 +26,8 @@ type Props = {
   onPitchDown: (e: React.PointerEvent) => void;
   onPlayerDown: (e: React.PointerEvent, id: string) => void;
   onBallDown: (e: React.PointerEvent) => void;
-  onErase: (e: React.PointerEvent, kind: "drawing" | "zone" | "mark", id: string) => void;
+  onLabelDown?: (e: React.PointerEvent, id: string) => void;
+  onErase: (e: React.PointerEvent, kind: "drawing" | "zone" | "mark" | "label", id: string) => void;
   onMove: (e: React.PointerEvent) => void;
   onUp: (e: React.PointerEvent) => void;
 };
@@ -47,6 +49,7 @@ export function Pitch({
   playing,
   vertical,
   selected,
+  selectedLabel = null,
   draftLine,
   draftZone,
   draftMark,
@@ -56,12 +59,19 @@ export function Pitch({
   onPitchDown,
   onPlayerDown,
   onBallDown,
+  onLabelDown,
   onErase,
   onMove,
   onUp,
 }: Props) {
   const { overlays } = board;
-  const upright = vertical ? " rotate(-90)" : "";
+  // Zoomed views always show home attacking up the screen; the full pitch
+  // is landscape, or upright (attacking down) on narrow screens.
+  const zoomed = board.view !== "full";
+  const orient = zoomed ? "up" : vertical ? "down" : "flat";
+  const down = orient === "down";
+  const upright = orient === "down" ? " rotate(-90)" : orient === "up" ? " rotate(90)" : "";
+  const x0 = VIEWS[board.view].x0;
 
   const visible = board.players.filter((p) => p.team === "home" || board.away.shown);
   const teamKey = (id: string) => (id[0] === "h" ? "home" : "away");
@@ -80,7 +90,13 @@ export function Pitch({
     <svg
       ref={svgRef}
       className="pitch"
-      viewBox={vertical ? `${-PAD} ${-PAD} ${H} ${W}` : `${-PAD} ${-PAD} ${W} ${H}`}
+      viewBox={
+        orient === "up"
+          ? `${-PAD} ${-PAD} ${H} ${PITCH_W - x0 + PAD}`
+          : down
+            ? `${-PAD} ${-PAD} ${H} ${W}`
+            : `${-PAD} ${-PAD} ${W} ${H}`
+      }
       xmlns="http://www.w3.org/2000/svg"
       role="img"
       aria-label={`${board.home.name} ${board.home.formation}${board.away.shown ? ` against ${board.away.name} ${board.away.formation}` : ""}, step ${step + 1} of ${board.frames.length}`}
@@ -163,7 +179,9 @@ export function Pitch({
           })}
       </defs>
 
-      <g ref={fieldRef} data-field transform={vertical ? `translate(${PITCH_H} 0) rotate(90)` : undefined}>
+      <g ref={fieldRef} data-field transform={
+          orient === "up" ? `translate(0 ${PITCH_W}) rotate(-90)` : down ? `translate(${PITCH_H} 0) rotate(90)` : undefined
+        }>
         {/* Turf. Tagged so video export can render it once and reuse it. */}
         <g data-bg>
           <rect x={-PAD} y={-PAD} width={W} height={H} fill="url(#turf)" />
@@ -195,8 +213,8 @@ export function Pitch({
         {/* Zones */}
         {zones.map((z) => {
           const press = z.kind === "press";
-          const lx = z.x + 1.1;
-          const ly = vertical ? z.y + z.h - 1.1 : z.y + 1.1;
+          const lx = orient === "up" ? z.x + z.w - 1.1 : z.x + 1.1;
+          const ly = down ? z.y + z.h - 1.1 : z.y + 1.1;
           return (
             <g key={z.id} className="zone" onPointerDown={(e) => onErase(e, "zone", z.id)}>
               <rect
@@ -212,10 +230,10 @@ export function Pitch({
               />
               {z.w > 7 && z.h > 4 && (
                 <g transform={`translate(${lx} ${ly})${upright}`}>
-                  <rect x={0} y={vertical ? -2.4 : 0} width={press ? 6.2 : 6.6} height={2.4} rx={1.2} fill={press ? "rgba(214,52,32,0.92)" : "rgba(22,32,27,0.82)"} />
+                  <rect x={0} y={down ? -2.4 : 0} width={press ? 6.2 : 6.6} height={2.4} rx={1.2} fill={press ? "rgba(214,52,32,0.92)" : "rgba(22,32,27,0.82)"} />
                   <text
                     x={press ? 3.1 : 3.3}
-                    y={vertical ? -1.2 : 1.2}
+                    y={down ? -1.2 : 1.2}
                     textAnchor="middle"
                     dominantBaseline="central"
                     fontSize={1.45}
@@ -420,6 +438,47 @@ export function Pitch({
             />
           )}
         </g>
+
+        {/* Text notes for this step */}
+        {board.labels
+          .filter((l) => l.step === step)
+          .map((l) => {
+            const editing = l.id === selectedLabel;
+            const text = l.text || (editing ? "Type a note" : "");
+            if (!text) return null;
+            const w = Math.max(5, text.length * 0.92 + 2.6);
+            return (
+              <g
+                key={l.id}
+                className="label"
+                transform={`translate(${l.x} ${l.y})${upright}`}
+                onPointerDown={(e) => {
+                  if (onErase) onErase(e, "label", l.id);
+                  if (!e.isPropagationStopped()) onLabelDown?.(e, l.id);
+                }}
+              >
+                <g filter="url(#lift)">
+                  <rect x={-w / 2} y={-1.55} width={w} height={3.1} rx={0.9} fill="rgba(9,22,14,0.86)" />
+                </g>
+                <rect x={-w / 2} y={-1.55} width={0.55} height={3.1} rx={0.27} fill="#ef6a1a" />
+                {editing && (
+                  <rect data-ui x={-w / 2 - 0.4} y={-1.95} width={w + 0.8} height={3.9} rx={1.2} fill="none" stroke={PASS} strokeWidth={0.26} />
+                )}
+                <text
+                  x={0.25}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fontSize={1.6}
+                  fontWeight={700}
+                  fontFamily={BODY}
+                  fill={l.text ? "#ffffff" : "rgba(255,255,255,0.55)"}
+                  fontStyle={l.text ? undefined : "italic"}
+                >
+                  {text}
+                </text>
+              </g>
+            );
+          })}
 
         {/* Players */}
         {visible.map((p) => {

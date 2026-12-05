@@ -1,11 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type Board, frameAt } from "@/lib/board";
+import { type Board, type PitchView, PITCH_H, PITCH_W, VIEWS, frameAt } from "@/lib/board";
 import { MOVE_MS } from "@/lib/export";
-import { Pitch } from "./Pitch";
+import { PAD, Pitch } from "./Pitch";
 import { useAnalysis } from "./useAnalysis";
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from "./Icons";
+
+
+/** Width / height of the pitch as drawn, so it fits the screen in every view. */
+function pitchAspect(view: PitchView, vertical: boolean): number {
+  const W = PITCH_W + PAD * 2;
+  const H = PITCH_H + PAD * 2;
+  if (view !== "full") return H / (PITCH_W - VIEWS[view].x0 + PAD);
+  return vertical ? H / W : W / H;
+}
 
 type Props = {
   board: Board;
@@ -121,7 +130,7 @@ export function Presenter({ board, startStep, vertical, onClose }: Props) {
   return (
     <div
       ref={rootRef}
-      className={`present${vertical ? " is-vertical" : ""}`}
+      className={`present${vertical && board.view === "full" ? " is-vertical" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-label={`Presenting ${board.title || "this move"}`}
@@ -138,7 +147,7 @@ export function Presenter({ board, startStep, vertical, onClose }: Props) {
       </div>
 
       <div className="present-stage">
-        <div className="present-pitch">
+        <div className="present-pitch" style={{ "--aspect": pitchAspect(board.view, vertical) } as React.CSSProperties}>
           <Pitch
             board={board}
             frame={frame}
