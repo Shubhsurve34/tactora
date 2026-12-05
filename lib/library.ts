@@ -654,6 +654,92 @@ const RECIPES: { id: string; blurb: string; recipe: Recipe }[] = [
       ],
     },
   },
+  {
+    id: "rugby-scrum-13",
+    blurb: "Off the scrum the 10 holds the 12's decoy line and pops it back inside to the 13 for a line break.",
+    recipe: {
+      title: "Scrum, 13 on the inside ball",
+      sport: "rugby",
+      home: "Scrum",
+      away: "Scrum",
+      scenes: [
+        { note: "Clean ball at the base of the scrum. The 9 runs round to clear it.", ball: [61, 37], runs: [[67, 25, 61, 31.5]] },
+        {
+          note: "9 to 10. The 12 runs a hard decoy line while the 13 swings back inside.",
+          ball: [61.6, 30.8],
+          pos: { h8: [61, 31.5] },
+          passes: [[61.6, 30.8, 57.2, 22.6]],
+          runs: [
+            [53, 16, 58.5, 12.5],
+            [49, 9, 55.5, 18.5],
+          ],
+        },
+        {
+          note: "The 10 holds the defence on the 12, then pops it back inside to the 13.",
+          ball: [57.6, 22.4],
+          pos: { h11: [58.5, 12.5], h12: [55.5, 18.5] },
+          passes: [[57.6, 22.4, 56, 18.8]],
+        },
+        { note: "The 13 hits the gap between the flanker and the 10.", ball: [56.2, 18.9], runs: [[55.5, 18.5, 72, 19]] },
+        { note: "Line break. Support runners, get on his shoulder.", ball: [72.6, 19.3], pos: { h12: [72, 19] } },
+      ],
+    },
+  },
+  {
+    id: "netball-centre",
+    blurb: "GA leads into the centre third, takes the centre pass and feeds the GS holding in the circle.",
+    recipe: {
+      title: "Centre pass to the circle",
+      sport: "netball",
+      home: "Centre pass",
+      away: "Centre pass defence",
+      scenes: [
+        { note: "On the whistle the GA dodges and leads into the centre third.", ball: [17.6, 9.125], runs: [[23.5, 5.5, 20.5, 4.5]] },
+        {
+          note: "The C hits the GA on the lead, with the GD chasing.",
+          ball: [17.6, 9.125],
+          pos: { h1: [20.5, 4.5], a5: [22.4, 5.4] },
+          passes: [[17.6, 9.125, 20.6, 4.8]],
+        },
+        {
+          note: "The GS drives to the near post and holds. GA feeds the circle.",
+          ball: [20.9, 4.9],
+          runs: [[28.5, 9.1, 27.6, 6.6]],
+          passes: [[20.9, 4.9, 27.6, 6.6]],
+        },
+        { note: "GS takes it on the hold, turns and shoots.", ball: [27.9, 6.9], pos: { h0: [27.6, 6.6], a6: [29.2, 8.2] }, shots: [[27.9, 6.9, 31.8, 9.125]] },
+        { note: "Goal. Centre pass back to the other team.", ball: [31.8, 9.125] },
+      ],
+    },
+  },
+  {
+    id: "ultimate-vert-huck",
+    blurb: "The front of the stack cuts under for the open-side throw, then the deep goes long for the huck.",
+    recipe: {
+      title: "Vertical stack: under, then huck",
+      sport: "ultimate",
+      home: "Vertical stack",
+      away: "Person D",
+      scenes: [
+        { note: "The front of the stack fakes deep and cuts under to the open side.", ball: [42.3, 20.5], runs: [[48, 20.5, 46, 10]] },
+        {
+          note: "Easy open-side throw. The deep sets off on the long cut.",
+          ball: [42.3, 20.5],
+          pos: { h2: [46, 10], a2: [48, 13.5] },
+          passes: [[42.3, 20.5, 46.3, 10.6]],
+          runs: [[68, 20.5, 80, 12]],
+        },
+        {
+          note: "The deep has a step on the defender. Huck it into space.",
+          ball: [46.6, 10.9],
+          pos: { h6: [80, 12], a6: [77, 15.5] },
+          throws: [[46.6, 10.9, 92, 12]],
+          runs: [[80, 12, 92, 12]],
+        },
+        { note: "Caught in the end zone. Point.", ball: [92.5, 12.4], pos: { h6: [92, 12], a6: [89, 15.5] } },
+      ],
+    },
+  },
 ];
 
 export const MOVES: LibraryMove[] = RECIPES.map(({ id, blurb, recipe }) => ({

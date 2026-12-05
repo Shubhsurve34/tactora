@@ -78,11 +78,11 @@ describe("quiz links", () => {
   });
 });
 
-import { kabaddiRules, volleyballRules } from "../lib/rules";
+import { kabaddiRules, netballRules, rugbyRules, volleyballRules } from "../lib/rules";
 import { SPORT_IDS, dims as sportDims, formationNames } from "../lib/sports";
 import { teamInFormation } from "../lib/board";
 
-const dotsFor = (sportId: "volleyball" | "kabaddi", home: string, away: string): Dot[] => {
+const dotsFor = (sportId: "volleyball" | "kabaddi" | "rugby" | "netball", home: string, away: string): Dot[] => {
   let b = applyFormation(defaultBoard(sportId), "home", home, 0);
   b = applyFormation(b, "away", away, 0);
   return dotsOf(b);
@@ -136,5 +136,41 @@ describe("every sport's set-ups stay on the surface", () => {
         }
       }
     }
+  });
+});
+
+describe("rugby offside line", () => {
+  const sport = sportOf("rugby");
+  const ballOf = (sportId: "rugby") => applyFormation(defaultBoard(sportId), "home", "Phase attack", 0).frames[0].ball;
+  it("matching built-in set-ups are onside", () => {
+    for (const set of ["Scrum", "Lineout"]) {
+      const b = applyFormation(applyFormation(defaultBoard("rugby"), "home", set, 0), "away", set, 0);
+      const r = rugbyRules(dotsOf(b), b.frames[0].ball, sport);
+      expect(r.offside, set).toEqual([]);
+    }
+    const r = rugbyRules(dotsFor("rugby", "Phase attack", "Flat line"), ballOf("rugby"), sport);
+    expect(r.offside).toEqual([]);
+    expect(r.ahead).toEqual([]);
+  });
+  it("flags a defender in front of the ball", () => {
+    const dots = dotsFor("rugby", "Phase attack", "Flat line");
+    dots.find((d) => d.id === "a0")!.x = 50 / sport.m;
+    expect(rugbyRules(dots, ballOf("rugby"), sport).offside).toEqual(["a0"]);
+  });
+});
+
+describe("netball playing areas", () => {
+  const sport = sportOf("netball");
+  it("built-in set-ups keep everyone in their area", () => {
+    expect(netballRules(dotsFor("netball", "Centre pass", "Centre pass defence"), sport).out).toEqual([]);
+    expect(netballRules(dotsFor("netball", "Circle attack", "Circle defence"), sport).out).toEqual([]);
+  });
+  it("flags a GK in the attacking third and a WA in the circle", () => {
+    const dots = dotsFor("netball", "Centre pass", "Centre pass defence");
+    dots.find((d) => d.id === "h6")!.x = 25 / sport.m;
+    const wa = dots.find((d) => d.id === "h2")!;
+    wa.x = 30 / sport.m;
+    wa.y = 9 / sport.m;
+    expect(netballRules(dots, sport).out.map((o) => o.pos).sort()).toEqual(["GK", "WA"]);
   });
 });

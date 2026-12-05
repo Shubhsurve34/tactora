@@ -45,14 +45,6 @@ export function SportTiles() {
           </li>
         );
       })}
-      <li>
-        <div className="tile tile-soon">
-          <span className="tile-text">
-            <span className="tile-name">More on the way</span>
-            <span className="tile-blurb">Rugby, netball and ultimate frisbee are next.</span>
-          </span>
-        </div>
-      </li>
     </ul>
   );
 }

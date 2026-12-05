@@ -5,7 +5,7 @@
 
 import type { Dot } from "./analysis";
 import type { Player } from "./board";
-import { KABADDI, type Sport } from "./sports";
+import { KABADDI, NETBALL, NETBALL_POS, type Sport } from "./sports";
 
 type XY = [number, number];
 
@@ -51,7 +51,23 @@ export type KabaddiRules = {
   onBonus: boolean;
 };
 
-export type Rules = CricketRules | BasketballRules | VolleyRules | KabaddiRules | null;
+export type RugbyRules = {
+  kind: "rugby";
+  /** The offside line through the ball, in board units. */
+  line: number;
+  /** Defenders in front of the ball. */
+  offside: string[];
+  /** Attackers in front of the ball, who can't take a pass. */
+  ahead: string[];
+};
+
+export type NetballRules = {
+  kind: "netball";
+  /** Players outside their playing area, with why. */
+  out: { id: string; pos: string; text: string }[];
+};
+
+export type Rules = CricketRules | BasketballRules | VolleyRules | KabaddiRules | RugbyRules | NetballRules | null;
 
 const isKeeperName = (p: Player | undefined) => !!p && /keeper/i.test(p.name);
 
@@ -151,9 +167,62 @@ export function kabaddiRules(dots: Dot[], sport: Sport): KabaddiRules {
   return { kind: "kabaddi", raider: raider?.id ?? null, defenders, crossedBaulk: rx >= mid + baulk, onBonus: rx >= mid + bonus };
 }
 
+/**
+ * Rugby: the attack (home) runs right. Defenders must be behind the ball,
+ * and an attacker in front of the ball can't take a pass.
+ */
+export function rugbyRules(dots: Dot[], ball: XY, sport: Sport): RugbyRules {
+  const slack = 0.5 / sport.m;
+  const line = ball[0];
+  return {
+    kind: "rugby",
+    line,
+    offside: dots.filter((d) => d.team === "away" && d.x < line - slack).map((d) => d.id),
+    ahead: dots.filter((d) => d.team === "home" && d.x > line + slack).map((d) => d.id),
+  };
+}
+
+type Third = "defence" | "centre" | "attack";
+const AREAS: Record<(typeof NETBALL_POS)[number], { thirds: Third[]; notAtt?: boolean; notDef?: boolean; text: string }> = {
+  GS: { thirds: ["attack"], text: "attacking third only" },
+  GA: { thirds: ["centre", "attack"], text: "centre and attacking thirds" },
+  WA: { thirds: ["centre", "attack"], notAtt: true, text: "centre and attacking thirds, not the circle" },
+  C: { thirds: ["defence", "centre", "attack"], notAtt: true, notDef: true, text: "anywhere but the circles" },
+  WD: { thirds: ["defence", "centre"], notDef: true, text: "centre and defending thirds, not the circle" },
+  GD: { thirds: ["defence", "centre"], text: "centre and defending thirds" },
+  GK: { thirds: ["defence"], text: "defending third only" },
+};
+
+/** Netball playing areas: each position may only be in its own thirds. */
+export function netballRules(dots: Dot[], sport: Sport): NetballRules {
+  const m = sport.m;
+  const { x0, x1, y0, y1, cy, t1, t2, circle } = NETBALL;
+  const out: NetballRules["out"] = [];
+  for (const d of dots) {
+    const pos = NETBALL_POS[Number(d.id.slice(1))];
+    if (!pos) continue;
+    const x = d.x * m;
+    const y = d.y * m;
+    if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+    const home = d.team === "home";
+    const left: Third = x < t1 ? "defence" : x > t2 ? "attack" : "centre";
+    const third: Third = home ? left : left === "defence" ? "attack" : left === "attack" ? "defence" : "centre";
+    const inLeft = Math.hypot(x - x0, y - cy) <= circle;
+    const inRight = Math.hypot(x - x1, y - cy) <= circle;
+    const inAtt = home ? inRight : inLeft;
+    const inDef = home ? inLeft : inRight;
+    const a = AREAS[pos];
+    const bad = !a.thirds.includes(third) || (a.notAtt && inAtt) || (a.notDef && inDef);
+    if (bad) out.push({ id: d.id, pos, text: a.text });
+  }
+  return { kind: "netball", out };
+}
+
 export function rulesFor(sport: Sport, dots: Dot[], players: Player[], ball: XY): Rules {
   if (sport.id === "volleyball") return volleyballRules(dots, sport);
   if (sport.id === "kabaddi") return kabaddiRules(dots, sport);
+  if (sport.id === "rugby") return rugbyRules(dots, ball, sport);
+  if (sport.id === "netball") return netballRules(dots, sport);
   if (sport.id === "cricket") return cricketRules(dots, players, sport);
   if (sport.id === "basketball") return basketballRules(dots, ball, sport);
   return null;

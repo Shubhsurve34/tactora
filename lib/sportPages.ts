@@ -69,4 +69,22 @@ export const SPORT_PAGES: Record<SportId, SportPage> = {
     tools: ["Raid paths", "Tackles", "Trap zones", "Text notes"],
     highlights: ["Named positions: corners, covers, ins and centre", "Standard arc, deep defence and side blocks", "Raid check: baulk, bonus with 6+ defenders, super tackle", "A ready-made running hand touch"],
   },
+  rugby: {
+    heading: "Rugby tactics board",
+    intro: "Draw rugby union plays on a 100 × 70 m pitch with in-goals, 22s and dashed 10, 5 and 15 m lines. Tactora draws the offside line through the ball and flags defenders who are offside and runners ahead of the ball.",
+    tools: ["Run lines", "Passes", "Kicks", "Rush zones", "Tackles", "Text notes"],
+    highlights: ["Phase attack, scrum and lineout set-ups, shirts 1 to 15", "Flat line, scrum and lineout defence", "Offside line check for both teams", "A ready-made scrum move: the 13 on the inside ball"],
+  },
+  netball: {
+    heading: "Netball tactics board",
+    intro: "Plan netball centre passes and circle play on a 30.5 × 15.25 m court in thirds. Tactora knows every position's playing area and flags anyone who strays offside.",
+    tools: ["Leads", "Passes", "Shots", "Space", "Zones", "Marks"],
+    highlights: ["Named positions: GS, GA, WA, C, WD, GD, GK", "Centre pass and circle set-ups for both teams", "Playing-area check for every position", "A ready-made centre pass to the circle"],
+  },
+  ultimate: {
+    heading: "Ultimate frisbee playbook",
+    intro: "Draw ultimate frisbee plays on a 64 × 37 m field with 18 m end zones and brick marks. Set up a vertical or horizontal stack, then play the cuts and throws back step by step.",
+    tools: ["Cuts", "Throws", "Hucks", "Lanes", "Zones", "Marks"],
+    highlights: ["Vertical stack, horizontal stack and pull set-ups", "Person D, cup zone and pull defence", "Space control and throwing lanes", "A ready-made vertical stack score"],
+  },
 };

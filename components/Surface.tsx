@@ -5,7 +5,7 @@
  * every surface.
  */
 
-import { KABADDI, type Sport } from "@/lib/sports";
+import { KABADDI, NETBALL, RUGBY, ULTIMATE, type Sport } from "@/lib/sports";
 
 const LINE = "rgba(255,255,255,0.88)";
 
@@ -68,14 +68,16 @@ export function SurfaceBg({ sport, W, H, pad }: BgProps) {
       </>
     );
   }
-  if (sport.surface === "handball" || sport.surface === "volley" || sport.surface === "mat") {
+  if (sport.surface === "handball" || sport.surface === "volley" || sport.surface === "mat" || sport.surface === "netball") {
     // Two-tone floors: an outer run-off colour and the playing area.
     const [outer, inner, ix, iy, iw, ih] =
       sport.surface === "handball"
         ? ["#1f5c86", "#2f7fb5", 0, 0, W, H]
         : sport.surface === "volley"
           ? ["#2a6aa8", "#e2783c", 3 / sport.m, 3 / sport.m, 18 / sport.m, 9 / sport.m]
-          : ["#1d3366", "#e98b3a", KABADDI.x0 / sport.m, (KABADDI.y0 - KABADDI.lobby) / sport.m, (KABADDI.x1 - KABADDI.x0) / sport.m, (KABADDI.y1 - KABADDI.y0 + KABADDI.lobby * 2) / sport.m];
+          : sport.surface === "netball"
+            ? ["#1c4a5c", "#2f8f78", NETBALL.x0 / sport.m, NETBALL.y0 / sport.m, (NETBALL.x1 - NETBALL.x0) / sport.m, (NETBALL.y1 - NETBALL.y0) / sport.m]
+            : ["#1d3366", "#e98b3a", KABADDI.x0 / sport.m, (KABADDI.y0 - KABADDI.lobby) / sport.m, (KABADDI.x1 - KABADDI.x0) / sport.m, (KABADDI.y1 - KABADDI.y0 + KABADDI.lobby * 2) / sport.m];
     return (
       <>
         <rect x={x} y={y} width={w} height={h} fill={outer} />
@@ -145,6 +147,9 @@ export function Markings({ sport }: { sport: Sport }) {
       {sport.id === "handball" && <HandballLines sw={sw} />}
       {sport.id === "volleyball" && <VolleyLines sw={sw} />}
       {sport.id === "kabaddi" && <KabaddiLines sw={sw} />}
+      {sport.id === "rugby" && <RugbyLines sw={sw} />}
+      {sport.id === "netball" && <NetballLines sw={sw} />}
+      {sport.id === "ultimate" && <UltimateLines sw={sw} />}
     </g>
   );
 }
@@ -452,8 +457,110 @@ function KabaddiLines({ sw }: { sw: number }) {
   );
 }
 
+/** Rugby union: try lines, 22s, halfway, dashed 10 m, 5 m and 15 m lines, H posts. */
+function RugbyLines({ sw }: { sw: number }) {
+  const { x0, x1, try0, try1, mid, y0, y1 } = RUGBY;
+  const cy = (y0 + y1) / 2;
+  const dash = "1.6 1.4";
+  return (
+    <>
+      <g fill="none" stroke={LINE} strokeWidth={sw}>
+        <rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} />
+        {[try0, try1, try0 + 22, try1 - 22, mid].map((x) => (
+          <line key={x} x1={x} y1={y0} x2={x} y2={y1} strokeWidth={x === try0 || x === try1 ? sw * 1.4 : sw} />
+        ))}
+        <g strokeDasharray={dash} opacity={0.8}>
+          {[mid - 10, mid + 10].map((x) => (
+            <line key={x} x1={x} y1={y0} x2={x} y2={y1} />
+          ))}
+          {[try0 + 5, try1 - 5].map((x) => (
+            <line key={x} x1={x} y1={y0 + 5} x2={x} y2={y1 - 5} />
+          ))}
+          {[y0 + 5, y0 + 15, y1 - 15, y1 - 5].map((y) => (
+            <line key={y} x1={try0} y1={y} x2={try1} y2={y} />
+          ))}
+        </g>
+      </g>
+      {[try0, try1].map((x) => (
+        <g key={x} stroke={LINE} strokeWidth={sw * 1.6} strokeLinecap="round">
+          <line x1={x} y1={cy - 2.8} x2={x} y2={cy + 2.8} />
+          <circle cx={x} cy={cy - 2.8} r={0.45} fill={LINE} stroke="none" />
+          <circle cx={x} cy={cy + 2.8} r={0.45} fill={LINE} stroke="none" />
+        </g>
+      ))}
+    </>
+  );
+}
+
+/** Netball: court in thirds, 0.9 m centre circle, 4.9 m goal circles. */
+function NetballLines({ sw }: { sw: number }) {
+  const { x0, x1, y0, y1, cy, t1, t2, circle: r } = NETBALL;
+  const mx = (x0 + x1) / 2;
+  return (
+    <>
+      <g fill="none" stroke={LINE} strokeWidth={sw}>
+        <rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} />
+        <line x1={t1} y1={y0} x2={t1} y2={y1} />
+        <line x1={t2} y1={y0} x2={t2} y2={y1} />
+        <circle cx={mx} cy={cy} r={0.45} />
+        <path d={`M ${x0} ${cy - r} A ${r} ${r} 0 0 1 ${x0} ${cy + r}`} />
+        <path d={`M ${x1} ${cy - r} A ${r} ${r} 0 0 0 ${x1} ${cy + r}`} />
+      </g>
+      <g fill="#ffffff">
+        <circle cx={x0 + 0.05} cy={cy} r={0.22} />
+        <circle cx={x1 - 0.05} cy={cy} r={0.22} />
+      </g>
+    </>
+  );
+}
+
+/** Ultimate: playing field, end zone lines and brick marks. */
+function UltimateLines({ sw }: { sw: number }) {
+  const { x0, x1, ez0, ez1, y0, y1, brick } = ULTIMATE;
+  const cy = (y0 + y1) / 2;
+  const cross = (x: number) => `M ${x - 0.9} ${cy - 0.9} L ${x + 0.9} ${cy + 0.9} M ${x - 0.9} ${cy + 0.9} L ${x + 0.9} ${cy - 0.9}`;
+  return (
+    <>
+      <rect x={x0} y={y0} width={ez0 - x0} height={y1 - y0} fill="#ffffff" opacity={0.05} />
+      <rect x={ez1} y={y0} width={x1 - ez1} height={y1 - y0} fill="#ffffff" opacity={0.05} />
+      <g fill="none" stroke={LINE} strokeWidth={sw}>
+        <rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} />
+        <line x1={ez0} y1={y0} x2={ez0} y2={y1} />
+        <line x1={ez1} y1={y0} x2={ez1} y2={y1} />
+        <path d={`${cross(ez0 + brick)} ${cross(ez1 - brick)}`} strokeLinecap="round" />
+      </g>
+    </>
+  );
+}
+
 export function BallGlyph({ sport }: { sport: Sport }) {
   if (sport.ball === "none") return null;
+  if (sport.ball === "rugby") {
+    return (
+      <>
+        <ellipse rx={1.15} ry={0.72} fill="#f1e9d6" stroke="#2b302d" strokeWidth={0.08} transform="rotate(-25)" />
+        <path d="M -0.5 0.1 L 0.5 -0.37" stroke="#b3271e" strokeWidth={0.16} />
+        <path d="M -0.75 0.47 Q 0 0.15 0.75 -0.47" stroke="#2b302d" strokeWidth={0.06} fill="none" strokeDasharray="0.1 0.08" />
+      </>
+    );
+  }
+  if (sport.ball === "netball") {
+    return (
+      <>
+        <circle r={0.85} fill="#f5d540" stroke="#2b302d" strokeWidth={0.07} />
+        <path d="M -0.85 0 Q 0 -0.35 0.85 0 M -0.3 -0.8 Q 0.2 0 -0.3 0.8 M 0.35 -0.78 Q 0.7 0 0.35 0.78" stroke="#1d4fa0" strokeWidth={0.1} fill="none" />
+      </>
+    );
+  }
+  if (sport.ball === "disc") {
+    return (
+      <>
+        <circle r={1.05} fill="#fbfbf6" stroke="#2b302d" strokeWidth={0.08} />
+        <circle r={0.72} fill="none" stroke="#2547e0" strokeWidth={0.1} />
+        <circle r={0.25} fill="#2547e0" opacity={0.5} />
+      </>
+    );
+  }
   if (sport.ball === "hockey") {
     return <circle r={0.6} fill="#ffffff" stroke="#2b302d" strokeWidth={0.07} />;
   }

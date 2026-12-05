@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "Tactora | Football tactics board",
   description:
-    "Build football, cricket, basketball, hockey, kabaddi, volleyball and handball moves step by step and play them back. Live space control, offside lines, team shape in metres, cover shadows and passing lanes. A ShubhTechIN project.",
+    "Build football, cricket, basketball, rugby, hockey, netball, kabaddi, volleyball and handball moves step by step and play them back. Live space control, offside lines, team shape in metres, cover shadows and passing lanes. A ShubhTechIN project.",
   applicationName: "Tactora",
   openGraph: {
     type: "website",

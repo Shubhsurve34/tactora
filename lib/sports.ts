@@ -12,8 +12,8 @@
 
 import type { Overlays } from "./board";
 
-export type SportId = "football" | "futsal" | "sevens" | "cricket" | "basketball" | "hockey" | "handball" | "volleyball" | "kabaddi";
-export type Surface = "grass" | "court" | "wood" | "oval" | "turf" | "handball" | "volley" | "mat";
+export type SportId = "football" | "futsal" | "sevens" | "cricket" | "basketball" | "hockey" | "handball" | "volleyball" | "kabaddi" | "rugby" | "netball" | "ultimate";
+export type Surface = "grass" | "court" | "wood" | "oval" | "turf" | "handball" | "volley" | "mat" | "netball";
 
 /** Relative slot: [depth 0–1 from own goal towards halfway, width 0–1 across]. */
 export type RelSlot = [number, number];
@@ -38,7 +38,7 @@ type Common = {
   teamNames: [string, string];
   /** What the two default formation buttons are called for each side. */
   sideLabels?: [string, string];
-  ball: "football" | "futsal" | "basketball" | "cricket" | "hockey" | "handball" | "volleyball" | "none";
+  ball: "football" | "futsal" | "basketball" | "cricket" | "hockey" | "handball" | "volleyball" | "rugby" | "netball" | "disc" | "none";
   /** Short line for the sport picker. */
   blurb: string;
   /** Playing-area size to show, when the board includes run-off around it. */
@@ -464,6 +464,120 @@ const KABADDI_SPORT: AbsoluteSport = {
   },
 };
 
+
+/* Rugby union: 100 × 70 m between the try lines, 10 m in-goals, 2 m run-off.
+   Try lines at x = 12 and 112, halfway at 62. Home attacks right; shirts 1–15. */
+
+export const RUGBY = { x0: 2, x1: 122, try0: 12, try1: 112, mid: 62, y0: 2, y1: 72 } as const;
+
+const RUGBY_SPORT: AbsoluteSport = {
+  id: "rugby",
+  name: "Rugby",
+  blurb: "Rugby union, 15-a-side",
+  size: "100 × 70 m",
+  m: 0.8,
+  lengthM: 124,
+  widthM: 74,
+  surface: "grass",
+  keeper: false,
+  overlays: ["rules", "control", "shape"],
+  views: { half: 60, third: 86 },
+  teamNames: ["Attack", "Defence"],
+  sideLabels: ["Attack", "Defence"],
+  ball: "rugby",
+  place: "absolute",
+  ballAt: [59.5, 37],
+  defaults: ["Phase attack", "Flat line"],
+  home: {
+    "Phase attack": [[54, 30], [55, 25], [54, 20], [54, 44], [55, 49], [54, 54], [53, 10], [53, 64], [57.5, 37], [50, 34], [47, 5], [47, 22], [46, 46], [48, 69], [38, 37]],
+    Scrum: [[67, 32.5], [67, 37], [67, 41.5], [62.5, 34.75], [62.5, 39.25], [63, 45.5], [63, 28.5], [58, 37], [67, 25], [57, 23], [45, 4], [53, 16], [49, 9], [57, 64], [40, 37]],
+    Lineout: [[72.5, 7], [75, 1], [72.5, 17.8], [72.5, 10.6], [72.5, 14.2], [68.5, 20.5], [66, 24], [68.5, 9], [71, 24.5], [64, 30], [64, 3.5], [60, 37], [56, 44], [52, 62], [46, 37]],
+  },
+  away: {
+    "Flat line": [[64, 32], [64, 42], [64, 27], [64, 47], [64, 22], [64, 52], [64, 17], [64, 57], [63.5, 37], [64, 12], [76, 66], [64, 62], [64, 7], [76, 7], [95, 37]],
+    Scrum: [[71.5, 41.5], [71.5, 37], [71.5, 32.5], [76, 39.25], [76, 34.75], [75.5, 28.5], [75.5, 45.5], [80.5, 37], [71.5, 25], [82, 24], [86, 64], [85, 16], [88, 9], [92, 4], [100, 37]],
+    Lineout: [[77.5, 17.8], [80, 3.5], [77.5, 7], [77.5, 14.2], [77.5, 10.6], [81.5, 20.5], [85, 24], [81.5, 9], [80, 26], [86, 31], [88, 64], [86, 39], [86, 47], [90, 9], [102, 37]],
+  },
+};
+
+/* Netball: 30.5 × 15.25 m court in thirds, 4.9 m goal circles, 1.5 m run-off.
+   Home attacks the right goal. */
+
+export const NETBALL = { x0: 1.5, x1: 32, y0: 1.5, y1: 16.75, cy: 9.125, t1: 1.5 + 30.5 / 3, t2: 1.5 + (30.5 * 2) / 3, circle: 4.9 } as const;
+export const NETBALL_POS = ["GS", "GA", "WA", "C", "WD", "GD", "GK"] as const;
+const nb = (pts: [number, number][]): AbsSlot[] => pts.map(([x, y], i) => [x, y, NETBALL_POS[i]]);
+
+const NETBALL_SPORT: AbsoluteSport = {
+  id: "netball",
+  name: "Netball",
+  blurb: "7-a-side, thirds and playing areas",
+  size: "30.5 × 15.25 m",
+  m: 0.26,
+  lengthM: 33.5,
+  widthM: 18.25,
+  surface: "netball",
+  keeper: false,
+  overlays: ["rules", "control", "lanes"],
+  views: { half: 15.5 },
+  teamNames: ["Home", "Away"],
+  sideLabels: ["Home", "Away"],
+  ball: "netball",
+  namedSlots: true,
+  place: "absolute",
+  ballAt: [17.6, 9.125],
+  defaults: ["Centre pass", "Centre pass defence"],
+  home: {
+    "Centre pass": nb([[28.5, 9.1], [23.5, 5.5], [23, 13.5], [16.75, 9.125], [10, 4.5], [9.5, 12.5], [4.5, 9.1]]),
+    "Circle attack": nb([[30, 7.6], [28.6, 11.6], [24, 4], [23.2, 14.5], [19, 8], [14, 5], [8, 9.1]]),
+  },
+  away: {
+    "Centre pass defence": nb([[3.2, 10.5], [8.2, 11.8], [9, 3.2], [18.6, 9.125], [24.3, 12.3], [24.8, 4.3], [30, 10.3]]),
+    "Circle defence": nb([[7, 10.3], [13, 6.2], [17.5, 8], [21.8, 12.6], [25.2, 3.2], [27.4, 12.5], [31, 6.4]]),
+  },
+};
+
+/* Ultimate frisbee: 64 × 37 m central zone, 18 m end zones, 2 m run-off.
+   End zone lines at x = 20 and 84, brick marks 18 m in. Home attacks right. */
+
+export const ULTIMATE = { x0: 2, x1: 102, ez0: 20, ez1: 84, y0: 2, y1: 39, brick: 18 } as const;
+const ult = (names: string[], pts: [number, number][]): AbsSlot[] => pts.map(([x, y], i) => [x, y, names[i]]);
+const VERT = ["Handler", "Handler", "", "", "", "", ""];
+const HO = ["Handler", "Handler", "Handler", "", "", "", ""];
+const D7 = ["Mark", "", "", "", "", "", ""];
+const ZONE = ["Cup", "Cup", "Cup", "Wing", "Wing", "Middle", "Deep"];
+const LINE7: [number, number][] = [5.5, 10.5, 15.5, 20.5, 25.5, 30.5, 35.5].map((y) => [0, y]);
+
+const ULTIMATE_SPORT: AbsoluteSport = {
+  id: "ultimate",
+  name: "Ultimate",
+  blurb: "Ultimate frisbee, 7-a-side",
+  size: "100 × 37 m",
+  m: 0.6,
+  lengthM: 104,
+  widthM: 41,
+  surface: "grass",
+  keeper: false,
+  overlays: ["control", "shape", "lanes"],
+  views: { half: 50, third: 62 },
+  teamNames: ["Offence", "Defence"],
+  sideLabels: ["Offence", "Defence"],
+  ball: "disc",
+  namedSlots: true,
+  place: "absolute",
+  ballAt: [42.3, 20.5],
+  defaults: ["Vertical stack", "Person D"],
+  home: {
+    "Vertical stack": ult(VERT, [[40, 20.5], [36, 26], [48, 20.5], [53, 20.5], [58, 20.5], [63, 20.5], [68, 20.5]]),
+    "Horizontal stack": ult(HO, [[40, 20.5], [38, 11], [38, 30], [55, 8], [55, 16.5], [55, 24.5], [55, 33]]),
+    "Pull receive": ult(VERT, LINE7.map(([, y]) => [20, y])),
+  },
+  away: {
+    "Person D": ult(D7, [[42.5, 23.8], [38, 30], [49, 24.5], [54, 24.5], [59, 24.5], [64, 24.5], [69, 24.5]]),
+    "Zone (cup)": ult(ZONE, [[44.5, 16], [45.5, 20.5], [44.5, 25], [52, 9], [52, 32], [53, 20.5], [70, 20.5]]),
+    Pull: ult(["", "", "", "Puller", "", "", ""], LINE7.map(([, y]) => [84, y])),
+  },
+};
+
 export const SPORTS: Record<SportId, Sport> = {
   football: FOOTBALL,
   futsal: FUTSAL,
@@ -474,9 +588,12 @@ export const SPORTS: Record<SportId, Sport> = {
   handball: HANDBALL,
   volleyball: VOLLEYBALL,
   kabaddi: KABADDI_SPORT,
+  rugby: RUGBY_SPORT,
+  netball: NETBALL_SPORT,
+  ultimate: ULTIMATE_SPORT,
 };
 
-export const SPORT_IDS: SportId[] = ["football", "futsal", "sevens", "cricket", "basketball", "hockey", "handball", "volleyball", "kabaddi"];
+export const SPORT_IDS: SportId[] = ["football", "futsal", "sevens", "cricket", "basketball", "hockey", "handball", "volleyball", "kabaddi", "rugby", "netball", "ultimate"];
 
 export const sportOf = (id: SportId | undefined): Sport => SPORTS[id ?? "football"] ?? FOOTBALL;
 
