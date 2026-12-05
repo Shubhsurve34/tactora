@@ -145,3 +145,41 @@ export function textOn(hex: string): string {
   const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? "#16201b" : "#ffffff";
 }
+
+/** A dribble: the basketball diagram's wavy line, ending in a head. `line` is stroked, not filled. */
+export function dribbleStroke(a: P, b: P): Stroke & { line: string } {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len;
+  const uy = dy / len;
+  const stop = Math.max(0, len - HEAD_LEN * 0.8);
+  const wave = 1.7;
+  const amp = 0.55;
+  const pts: string[] = [];
+  for (let s = 0; s <= stop; s += 0.15) {
+    // Fade the wiggle out just before the head so it lands cleanly.
+    const fade = Math.min(1, (stop - s) / 1.2, s / 0.6);
+    const o = Math.sin((s / wave) * Math.PI * 2) * amp * fade;
+    pts.push(`${f(a.x + ux * s - uy * o)} ${f(a.y + uy * s + ux * o)}`);
+  }
+  pts.push(`${f(a.x + ux * stop)} ${f(a.y + uy * stop)}`);
+  return { body: "", head: arrowHead(b, { x: ux, y: uy }), dots: [], length: len, line: `M${pts.join(" L")}` };
+}
+
+/** A screen: a straight line that stops in a bar across it, where the screener plants. */
+export function screenStroke(a: P, b: P): { line: string; bar: string } {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+  const half = 1.5;
+  // Stop just short of the end so the bar shows beside the screener's token, not under it.
+  const back = Math.min(2.6, len * 0.4);
+  const e = { x: b.x - (dx / len) * back, y: b.y - (dy / len) * back };
+  return {
+    line: `M${f(a.x)} ${f(a.y)} L${f(e.x)} ${f(e.y)}`,
+    bar: `M${f(e.x + nx * half)} ${f(e.y + ny * half)} L${f(e.x - nx * half)} ${f(e.y - ny * half)}`,
+  };
+}

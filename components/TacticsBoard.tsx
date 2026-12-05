@@ -68,6 +68,10 @@ import {
   PressIcon,
   ReelIcon,
   RunIcon,
+  DribbleIcon,
+  ScreenIcon,
+  ShotIcon,
+  ThrowIcon,
   SpaceIcon,
   TeamsIcon,
   TextIcon,
@@ -90,16 +94,49 @@ type Drag =
 
 type IconCmp = (p: { size?: number }) => React.ReactElement;
 
-const TOOLS: [Tool, string, string, string, IconCmp][] = [
-  ["move", "Move", "V", "Drag players and the ball. Tap a player to name them.", MoveIcon],
+type ToolDef = [Tool, string, string, string, IconCmp];
+
+const MOVE: ToolDef = ["move", "Move", "V", "Drag players and the ball. Tap a player to name them.", MoveIcon];
+const NOTE: ToolDef = ["text", "Note", "T", "Tap to add a text note to this step. Drag a note to move it.", TextIcon];
+const ERASE: ToolDef = ["erase", "Erase", "E", "Tap a line, zone, note or link to remove it.", EraseIcon];
+
+const FOOTBALL_TOOLS: ToolDef[] = [
+  MOVE,
   ["run", "Run", "R", "Drag on the pitch to draw a run for this step.", RunIcon],
   ["pass", "Pass", "P", "Drag on the pitch to draw a pass for this step.", PassIcon],
   ["press", "Press zone", "Z", "Drag a box where your team should press.", PressIcon],
   ["space", "Space", "S", "Drag a box over space to attack.", SpaceIcon],
   ["mark", "Mark", "M", "Drag from a player to the opponent they mark.", MarkIcon],
-  ["text", "Note", "T", "Tap the pitch to add a text note to this step. Drag a note to move it.", TextIcon],
-  ["erase", "Erase", "E", "Tap a run, pass, zone, note or marking link to remove it.", EraseIcon],
+  NOTE,
+  ERASE,
 ];
+
+/** Each sport gets the tools its coaches draw with. */
+const SPORT_TOOLS: Partial<Record<SportId, ToolDef[]>> = {
+  basketball: [
+    MOVE,
+    ["run", "Cut", "C", "Drag to draw a cut: a player moving without the ball.", RunIcon],
+    ["pass", "Pass", "P", "Drag to draw a pass for this step.", PassIcon],
+    ["dribble", "Dribble", "D", "Drag to draw the ball handler's dribble.", DribbleIcon],
+    ["screen", "Screen", "S", "Drag from the screener to where they set the screen.", ScreenIcon],
+    ["press", "Help zone", "Z", "Drag a box where the defense helps or traps.", PressIcon],
+    ["mark", "Guard", "G", "Drag from a defender to the player they guard.", MarkIcon],
+    NOTE,
+    ERASE,
+  ],
+  cricket: [
+    MOVE,
+    ["shot", "Shot", "H", "Drag from the batter to where the ball goes.", ShotIcon],
+    ["run", "Run", "R", "Drag to draw a run between the wickets or a fielder's chase.", RunIcon],
+    ["throw", "Throw", "W", "Drag from a fielder to the stumps or the bowler.", ThrowIcon],
+    ["space", "Gap", "G", "Drag a box over a gap in the field the batter can target.", SpaceIcon],
+    NOTE,
+    ERASE,
+  ],
+};
+
+const toolsFor = (id: SportId): ToolDef[] => SPORT_TOOLS[id] ?? FOOTBALL_TOOLS;
+const DRAW_TOOLS = new Set<Tool>(["run", "pass", "dribble", "screen", "shot", "throw"]);
 
 let idCounter = 0;
 const newId = (p: string) => `${p}${Date.now().toString(36)}${(idCounter++).toString(36)}`;
@@ -172,6 +209,11 @@ export function TacticsBoard() {
 
   const steps = board.frames.length;
   const sport = sportOf(board.sport);
+  const tools = toolsFor(sport.id);
+  const toolsRef = useRef(tools);
+  useEffect(() => {
+    toolsRef.current = tools;
+  }, [tools]);
   const { W: SW, H: SH } = dims(sport);
   const views = viewsFor(sport);
   const surfaceWord = sport.surface === "wood" || sport.surface === "court" ? "court" : sport.surface === "oval" ? "field" : "pitch";
@@ -379,7 +421,7 @@ export function TacticsBoard() {
       if (e.key === "ArrowLeft") return goTo(stepRef.current - 1);
       const key = e.key.toLowerCase();
       if (key === "n") return newStep();
-      const found = TOOLS.find(([, , k]) => k.toLowerCase() === key);
+      const found = toolsRef.current.find(([, , k]) => k.toLowerCase() === key);
       if (found) setTool(found[0]);
       else if (key === "escape") {
         setSelected(null);
@@ -448,10 +490,11 @@ export function TacticsBoard() {
       return;
     }
     const at = point(e);
-    if (tool === "run" || tool === "pass") {
+    if (DRAW_TOOLS.has(tool)) {
+      const draw = tool as DrawKind;
       capture(e);
-      dragRef.current = { kind: "draw", draw: tool, x1: at.x, y1: at.y };
-      setDraftLine({ id: "draft", kind: tool, step, x1: at.x, y1: at.y, x2: at.x, y2: at.y });
+      dragRef.current = { kind: "draw", draw, x1: at.x, y1: at.y };
+      setDraftLine({ id: "draft", kind: draw, step, x1: at.x, y1: at.y, x2: at.x, y2: at.y });
     } else if (tool === "press" || tool === "space") {
       capture(e);
       dragRef.current = { kind: "zone", zone: tool, x1: at.x, y1: at.y };
@@ -657,6 +700,7 @@ export function TacticsBoard() {
   function openMove(m: LibraryMove) {
     stop();
     change(m.board());
+    setTool("move");
     setStep(0);
     setSelected(null);
     setLibraryOpen(false);
@@ -723,6 +767,7 @@ export function TacticsBoard() {
     if (id === board.sport) return;
     stop();
     change(defaultBoard(id));
+    setTool("move");
     setStep(0);
     setSelected(null);
     setSelectedLabel(null);
@@ -741,7 +786,7 @@ export function TacticsBoard() {
   }
 
   const selectedPlayer = board.players.find((p) => p.id === selected) ?? null;
-  const hint = TOOLS.find(([id]) => id === tool)?.[3] ?? "";
+  const hint = tools.find(([id]) => id === tool)?.[3] ?? "";
   const busy = recording !== null;
   const hasMarks =
     board.drawings.length > 0 || board.zones.length > 0 || board.marks.length > 0 || board.labels.some((l) => l.text.trim());
@@ -839,7 +884,7 @@ export function TacticsBoard() {
       <div className="board-layout">
         <section className="stage" aria-label="Tactics board">
           <nav className="rail" role="toolbar" aria-label="Tools" aria-orientation="vertical">
-            {TOOLS.map(([id, label, key, , Glyph]) => (
+            {tools.map(([id, label, key, , Glyph]) => (
               <button
                 key={id}
                 type="button"

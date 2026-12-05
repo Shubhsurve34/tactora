@@ -30,6 +30,11 @@ type Scene = {
   pos?: Record<string, XY>;
   runs?: Line[];
   passes?: Line[];
+  /** Basketball: dribbles and screens. Cricket: shots and throws. */
+  dribbles?: Line[];
+  screens?: Line[];
+  shots?: Line[];
+  throws?: Line[];
 };
 
 type Recipe = {
@@ -86,6 +91,15 @@ function build(r: Recipe): Board {
     frames.push({ pos: current, ball: at(s.ball), note: s.note });
     (s.runs ?? []).map(line).forEach(([x1, y1, x2, y2], i) => drawings.push({ id: `r${step}-${i}`, kind: "run", step, x1, y1, x2, y2 }));
     (s.passes ?? []).map(line).forEach(([x1, y1, x2, y2], i) => drawings.push({ id: `p${step}-${i}`, kind: "pass", step, x1, y1, x2, y2 }));
+    const extra: [Line[] | undefined, Drawing["kind"]][] = [
+      [s.dribbles, "dribble"],
+      [s.screens, "screen"],
+      [s.shots, "shot"],
+      [s.throws, "throw"],
+    ];
+    for (const [lines, kind] of extra) {
+      (lines ?? []).map(line).forEach(([x1, y1, x2, y2], i) => drawings.push({ id: `${kind[0]}${kind[1]}${step}-${i}`, kind, step, x1, y1, x2, y2 }));
+    }
   });
 
   const marks: Mark[] = (r.marks ?? []).map(([from, to], i) => ({ id: `m${i}`, from, to }));
@@ -328,14 +342,14 @@ const RECIPES: { id: string; blurb: string; recipe: Recipe }[] = [
         {
           note: "The point guard brings it up. The big comes out to set a screen at the top.",
           ball: [17.2, 7.5],
-          pos: { h4: [18.7, 6.2], a4: [20.2, 5.9] },
-          runs: [[25.6, 5.3, 18.9, 6.1]],
+          pos: { h4: [18.7, 6.2], a4: [19.6, 3.9] },
+          screens: [[25.6, 5.3, 18.7, 6.2]],
         },
         {
           note: "Drive hard off the screen. Now two defenders are guarding the ball.",
           ball: [20.6, 9.7],
           pos: { h0: [20.6, 9.7], a0: [19.4, 8.6], a4: [21.4, 8.5] },
-          runs: [[17.5, 7.5, 20.5, 9.6]],
+          dribbles: [[17.5, 7.5, 20.5, 9.6]],
         },
         {
           note: "The big rolls to the rim behind the defence. The corner stays wide.",
@@ -348,6 +362,44 @@ const RECIPES: { id: string; blurb: string; recipe: Recipe }[] = [
           ball: [24.9, 7.1],
           pos: { a3: [25, 9.2] },
           passes: [[21.2, 10.3, 24.8, 7.2]],
+        },
+      ],
+    },
+  },
+  {
+    id: "cover-drive",
+    blurb: "A drive through the gap between cover and mid-off, the chase, and the throw back to the keeper.",
+    recipe: {
+      title: "Cover drive for two",
+      sport: "cricket",
+      home: "Pace: attacking",
+      away: "Batters",
+      zones: [{ kind: "space", x: 22, y: 26, w: 30, h: 22 }],
+      scenes: [
+        {
+          note: "Full and wide. The batter drives through the gap between cover and mid-off.",
+          ball: [34, 38],
+          shots: [[83, 70.5, 22, 33]],
+        },
+        {
+          note: "Mid-off chases it down. The batters run hard for the first.",
+          ball: [26, 35],
+          pos: { h7: [28, 37], a0: [68, 72], a1: [83, 68] },
+          runs: [
+            [49, 58, 29, 38],
+            [84.3, 70.8, 68.5, 72],
+            [66.5, 65.9, 82.5, 68.5],
+          ],
+        },
+        {
+          note: "Turn for two only if the throw is long. Here it comes in flat to the keeper.",
+          ball: [94, 69],
+          pos: { a0: [83, 72.4], a1: [67, 66] },
+          throws: [[28, 37, 94, 69]],
+          runs: [
+            [68, 72, 82.5, 72.4],
+            [83, 68, 67.5, 66.2],
+          ],
         },
       ],
     },

@@ -40,9 +40,10 @@ describe("step captions", () => {
 });
 
 describe("moves library", () => {
-  it("has the four football starter moves and a basketball pick and roll", () => {
+  it("has the four football starter moves and a basketball pick and roll, plus a cricket cover drive", () => {
     expect(MOVES.filter((m) => m.sport === "football").map((m) => m.id)).toEqual(["overlap", "gegenpress", "third-man", "short-corner"]);
     expect(MOVES.filter((m) => m.sport === "basketball").map((m) => m.id)).toEqual(["pick-and-roll"]);
+    expect(MOVES.filter((m) => m.sport === "cricket").map((m) => m.id)).toEqual(["cover-drive"]);
   });
 
   for (const m of MOVES) {

@@ -25,9 +25,11 @@ export const MAX_LABEL = 40;
 
 export type Team = "home" | "away";
 export type XY = [number, number];
-export type DrawKind = "run" | "pass";
+export type DrawKind = "run" | "pass" | "dribble" | "screen" | "shot" | "throw";
+/** Pack order of drawing kinds. Older readers see anything past 1 as a pass. */
+export const DRAW_KINDS: DrawKind[] = ["run", "pass", "dribble", "screen", "shot", "throw"];
 export type ZoneKind = "press" | "space";
-export type Tool = "move" | "run" | "pass" | "press" | "space" | "mark" | "text" | "erase";
+export type Tool = "move" | DrawKind | "press" | "space" | "mark" | "text" | "erase";
 /** How much of the pitch is shown: all of it, the half home attacks, or the final third. */
 export type PitchView = "full" | "half" | "third";
 
@@ -277,7 +279,7 @@ export function pack(board: Board): unknown[] {
     [board.away.name, board.away.color, board.away.formation, board.away.shown ? 1 : 0],
     board.players.map((p) => [p.team === "home" ? 0 : 1, p.num, p.name]),
     board.frames.map((f) => [round(f.ball[0]), round(f.ball[1]), ...ids.flatMap((id) => (f.pos[id] ?? [0, 0]).map(round))]),
-    board.drawings.map((d) => [d.kind === "run" ? 0 : 1, d.step, round(d.x1), round(d.y1), round(d.x2), round(d.y2)]),
+    board.drawings.map((d) => [Math.max(0, DRAW_KINDS.indexOf(d.kind)), d.step, round(d.x1), round(d.y1), round(d.x2), round(d.y2)]),
     board.zones.map((z) => [z.kind === "press" ? 0 : 1, round(z.x), round(z.y), round(z.w), round(z.h)]),
     board.marks.map((m) => [idx.get(m.from) ?? -1, idx.get(m.to) ?? -1]).filter(([a, b]) => a >= 0 && b >= 0),
     OVERLAY_KEYS.reduce((bits, key, i) => (board.overlays[key] ? bits | (1 << i) : bits), 0),
@@ -354,7 +356,7 @@ export function unpack(data: unknown): Board | null {
       const step = isNum(d[1]) ? Math.max(0, Math.min(steps - 1, Math.round(d[1]))) : 0;
       outDrawings.push({
         id: `d${i}`,
-        kind: d[0] === 0 ? "run" : "pass",
+        kind: DRAW_KINDS[d[0] as number] ?? "pass",
         step,
         x1: cx(d[2] as number),
         y1: cy(d[3] as number),
@@ -447,7 +449,7 @@ function unpackV1(data: unknown[]): Board | null {
       if (!Array.isArray(d) || ![d[1], d[2], d[3], d[4]].every(isNum)) return;
       outDrawings.push({
         id: `d${i}`,
-        kind: d[0] === 0 ? "run" : "pass",
+        kind: DRAW_KINDS[d[0] as number] ?? "pass",
         step: 0,
         x1: clampX(d[1] as number),
         y1: clampY(d[2] as number),
