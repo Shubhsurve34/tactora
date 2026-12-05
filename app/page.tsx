@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { InstallButton } from "@/components/AppShell";
 import { TacticsBoard } from "@/components/TacticsBoard";
 
 const TICKER = ["Build-up", "4-3-3", "High press", "4-4-2", "Overload the wing", "3-5-2", "Counter", "4-2-3-1"];
@@ -48,6 +49,7 @@ export default function Home() {
               </a>{" "}
               project
             </p>
+            <InstallButton />
             <a className="btn btn-accent" href="#board">
               Start drawing
             </a>

@@ -35,6 +35,11 @@ A [ShubhTechIN](https://shubham-portfolio-mu-puce.vercel.app) project, built wit
 **Sharing**
 - The whole board (every step, zone, mark and overlay) is packed, deflated and put in the URL hash. Nothing is stored on a server.
 - Boards autosave on the device. PNG export with a caption strip.
+- Shared links show a preview card (image, title and description) on WhatsApp, LinkedIn, X and others.
+
+**Install as an app**
+- Tactora is a PWA: install it from the browser ("Install app" in the header, or Add to Home Screen on iPhone) for its own icon and window.
+- A service worker caches the app, so the board opens and works offline.
 
 ## Keyboard
 
@@ -60,3 +65,5 @@ No environment variables are needed.
 - `components/Presenter.tsx`: full-screen presentation mode
 - `components/Pitch.tsx`: the SVG pitch and every overlay
 - `components/TacticsBoard.tsx`: state, tools, timeline, panels
+- `components/AppShell.tsx`: service worker registration and the Install app button
+- `app/opengraph-image.tsx`: the link preview image; `app/manifest.ts` and `public/sw.js`: installable, offline app
