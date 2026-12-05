@@ -12,8 +12,15 @@ export function FormationGlyph({ formation, color, sport, team = "home" }: { for
   const keeper = sport.keeper && sport.place === "relative";
 
   const place = ([x, y]: [number, number]): [number, number] => {
-    if (sport.place === "relative") return [((H - y) / H) * 55, 68 - (x / (W / 2)) * 66];
+    // Handball attack sets sit in the other half, so its glyphs show the whole court.
+    if (sport.place === "relative") return [((H - y) / H) * 55, sport.id === "handball" ? 68 - (x / W) * 66 : Math.max(2, 68 - (x / (W / 2)) * 66)];
     if (sport.surface === "oval") return [(y / H) * 55, ((W - x) / W) * 68];
+    // Net or midline sports: the team's own half, net at the top.
+    if (sport.id === "volleyball" || sport.id === "kabaddi") {
+      const half = W / 2;
+      const depth = team === "home" ? half - x : x - half;
+      return [team === "home" ? (y / H) * 55 : ((H - y) / H) * 55, Math.max(3, Math.min(66, (depth / half) * 64 + 3))];
+    }
     // Half-court, basket at the top.
     return [(y / H) * 55, Math.max(2, ((W - x) / (W / 2)) * 66)];
   };

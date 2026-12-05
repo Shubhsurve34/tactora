@@ -55,6 +55,8 @@ const RULE_TEXT: Partial<Record<string, [string, string]>> = {
     "30-yard circle and leg-side limits (T20)",
   ],
   basketball: ["Paint and spacing", "Who is in the key, and who is too close"],
+  volleyball: ["Rotation check", "Overlap faults at the serve"],
+  kabaddi: ["Raid check", "Baulk, bonus and super tackle"],
 };
 
 type Props = {
@@ -102,7 +104,7 @@ export function AnalysisPanel({ board, analysis, onToggle }: Props) {
       label: "Space controlled",
       unit: "%",
       value: (t) => metres(analysis.control?.share[t]),
-      help: `Share of the whole ${sport.surface === "grass" || sport.surface === "oval" ? "pitch" : "court"}`,
+      help: `Share of the whole ${["grass", "oval", "turf"].includes(sport.surface) ? "pitch" : "court"}`,
     },
     {
       needs: "control",
@@ -272,7 +274,7 @@ export function AnalysisPanel({ board, analysis, onToggle }: Props) {
           </table>
           <p className="analysis-note">
             Real distances on a {sport.lengthM} by {sport.widthM} metre{" "}
-            {sport.surface === "grass" ? "pitch" : "court"}, for the step on
+            {["grass", "turf"].includes(sport.surface) ? "pitch" : "court"}, for the step on
             screen.
           </p>
         </div>
@@ -321,6 +323,40 @@ function RuleCard({ board, analysis }: { board: Board; analysis: Analysis }) {
           Behind square on the leg side: {r.legBehind.length} of {L.legBehind}{" "}
           allowed{list(r.legBehind)}
         </Verdict>
+      </ul>
+    );
+  }
+  if (r.kind === "volleyball") {
+    const teams = (["home", "away"] as const).filter((t) => t === "home" || board.away.shown);
+    return (
+      <ul className="rules" aria-label="Rotation check">
+        <li className="rule-head">Rotation order at the serve</li>
+        {teams.map((t) => {
+          const mine = r.faults.filter((f) => f.team === t);
+          return (
+            <Verdict key={t} ok={mine.length === 0}>
+              {board[t].name}: {mine.length === 0 ? "in rotation order" : `overlap. ${mine.map((f) => f.text).join("; ")}`}
+            </Verdict>
+          );
+        })}
+      </ul>
+    );
+  }
+  if (r.kind === "kabaddi") {
+    return (
+      <ul className="rules" aria-label="Raid check">
+        <li className="rule-head">
+          <strong>{r.defenders}</strong> defenders on the mat
+        </li>
+        <Verdict ok={r.crossedBaulk}>{r.crossedBaulk ? "Raider has crossed the baulk line" : "Raider still needs to cross the baulk line"}</Verdict>
+        <Verdict ok={!r.onBonus || r.defenders >= 6}>
+          {r.onBonus
+            ? r.defenders >= 6
+              ? "Bonus point is on: raider past the bonus line with 6 or more defenders"
+              : "Past the bonus line, but a bonus needs 6 or more defenders"
+            : "Bonus line not reached"}
+        </Verdict>
+        <Verdict ok={r.defenders > 3}>{r.defenders <= 3 ? "Super tackle is on: a tackle now scores 2" : "Super tackle needs 3 or fewer defenders"}</Verdict>
       </ul>
     );
   }

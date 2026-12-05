@@ -124,6 +124,35 @@ const SPORT_TOOLS: Partial<Record<SportId, ToolDef[]>> = {
     NOTE,
     ERASE,
   ],
+  handball: [
+    MOVE,
+    ["run", "Run", "R", "Drag on the court to draw a run for this step.", RunIcon],
+    ["pass", "Pass", "P", "Drag to draw a pass for this step.", PassIcon],
+    ["screen", "Block", "B", "Drag from a pivot to where they set the block.", ScreenIcon],
+    ["press", "Press zone", "Z", "Drag a box where the defence steps out.", PressIcon],
+    ["space", "Space", "S", "Drag a box over the gap to attack.", SpaceIcon],
+    ["mark", "Mark", "M", "Drag from a defender to the attacker they take.", MarkIcon],
+    NOTE,
+    ERASE,
+  ],
+  volleyball: [
+    MOVE,
+    ["run", "Move", "R", "Drag to show where a player moves after the serve.", RunIcon],
+    ["throw", "Serve", "W", "Drag from the server to where the serve lands.", ThrowIcon],
+    ["pass", "Pass / set", "P", "Drag to draw a pass or a set.", PassIcon],
+    ["shot", "Attack", "A", "Drag from the hitter to where the attack lands.", ShotIcon],
+    ["space", "Target", "S", "Drag a box over the zone to serve or hit into.", SpaceIcon],
+    NOTE,
+    ERASE,
+  ],
+  kabaddi: [
+    MOVE,
+    ["run", "Raid path", "R", "Drag to draw the raider's path, or a defender's move.", RunIcon],
+    ["mark", "Tackle", "K", "Drag from a defender to the raider they tackle.", MarkIcon],
+    ["press", "Trap zone", "Z", "Drag a box where the defence traps the raider.", PressIcon],
+    NOTE,
+    ERASE,
+  ],
   cricket: [
     MOVE,
     ["shot", "Shot", "H", "Drag from the batter to where the ball goes.", ShotIcon],
@@ -216,7 +245,8 @@ export function TacticsBoard() {
   }, [tools]);
   const { W: SW, H: SH } = dims(sport);
   const views = viewsFor(sport);
-  const surfaceWord = sport.surface === "wood" || sport.surface === "court" ? "court" : sport.surface === "oval" ? "field" : "pitch";
+  const surfaceWord =
+    sport.surface === "grass" || sport.surface === "turf" ? "pitch" : sport.surface === "oval" ? "field" : sport.surface === "mat" ? "mat" : "court";
   const moves = MOVES.filter((m) => m.sport === sport.id);
   const playing = playT !== null;
   const frame = useMemo(

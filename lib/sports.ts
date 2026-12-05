@@ -12,8 +12,8 @@
 
 import type { Overlays } from "./board";
 
-export type SportId = "football" | "futsal" | "sevens" | "cricket" | "basketball";
-export type Surface = "grass" | "court" | "wood" | "oval";
+export type SportId = "football" | "futsal" | "sevens" | "cricket" | "basketball" | "hockey" | "handball" | "volleyball" | "kabaddi";
+export type Surface = "grass" | "court" | "wood" | "oval" | "turf" | "handball" | "volley" | "mat";
 
 /** Relative slot: [depth 0–1 from own goal towards halfway, width 0–1 across]. */
 export type RelSlot = [number, number];
@@ -38,9 +38,11 @@ type Common = {
   teamNames: [string, string];
   /** What the two default formation buttons are called for each side. */
   sideLabels?: [string, string];
-  ball: "football" | "futsal" | "basketball" | "cricket";
+  ball: "football" | "futsal" | "basketball" | "cricket" | "hockey" | "handball" | "volleyball" | "none";
   /** Short line for the sport picker. */
   blurb: string;
+  /** Playing-area size to show, when the board includes run-off around it. */
+  size?: string;
   /** Players are named after their slot (cricket fielding positions). */
   namedSlots?: boolean;
 };
@@ -317,15 +319,164 @@ const CRICKET: AbsoluteSport = {
   },
 };
 
+/* Field hockey: 91.4 × 55 m, keeper + 10 ----------------------------------- */
+
+const HOCKEY: RelativeSport = {
+  id: "hockey",
+  name: "Hockey",
+  blurb: "Field hockey, 11-a-side",
+  m: 0.95,
+  lengthM: 91.4,
+  widthM: 55,
+  surface: "turf",
+  keeper: true,
+  overlays: ["control", "shape", "shadows", "lanes"],
+  views: { half: 45.7 - 1.5, third: 91.4 - 25 - 2 },
+  teamNames: ["Home", "Away"],
+  ball: "hockey",
+  place: "relative",
+  inset: 1,
+  span: 44,
+  side: 3,
+  defaults: ["4-3-3", "3-3-1-3"],
+  formations: {
+    "4-3-3": [[0.02, 0.5], [0.3, 0.1], [0.25, 0.37], [0.25, 0.63], [0.3, 0.9], [0.6, 0.2], [0.55, 0.5], [0.6, 0.8], [0.92, 0.12], [0.95, 0.5], [0.92, 0.88]],
+    "3-3-1-3": [[0.02, 0.5], [0.25, 0.2], [0.22, 0.5], [0.25, 0.8], [0.5, 0.12], [0.48, 0.5], [0.5, 0.88], [0.72, 0.5], [0.95, 0.15], [0.98, 0.5], [0.95, 0.85]],
+    "4-4-2": [[0.02, 0.5], [0.3, 0.1], [0.25, 0.37], [0.25, 0.63], [0.3, 0.9], [0.6, 0.1], [0.55, 0.37], [0.55, 0.63], [0.6, 0.9], [0.92, 0.35], [0.92, 0.65]],
+    "Full press": [[0.05, 0.5], [0.6, 0.15], [0.55, 0.4], [0.55, 0.6], [0.6, 0.85], [0.9, 0.25], [0.85, 0.5], [0.9, 0.75], [1.25, 0.15], [1.3, 0.5], [1.25, 0.85]],
+  },
+};
+
+/* Handball: 40 × 20 m, keeper + 6. Attack sets sit in the other half. ------- */
+
+const HB = { L: 40, W: 20, inset: 0.5, span: 19, side: 1 };
+/** A slot at `r` metres from a goal and `deg` degrees off its centre line. `far` is the goal being attacked. */
+function hbSlot(r: number, deg: number, far = false): RelSlot {
+  const a = (deg * Math.PI) / 180;
+  const along = far ? HB.L - r * Math.cos(a) : r * Math.cos(a);
+  const across = HB.W / 2 + r * Math.sin(a);
+  const round3 = (n: number) => Math.round(n * 1000) / 1000;
+  return [round3((along - HB.inset) / HB.span), round3((across - HB.side) / (HB.W - HB.side * 2))];
+}
+const HB_KEEPER: RelSlot = [0.02, 0.5];
+
+const HANDBALL: RelativeSport = {
+  id: "handball",
+  name: "Handball",
+  blurb: "7-a-side, attack against defence",
+  m: 0.45,
+  lengthM: HB.L,
+  widthM: HB.W,
+  surface: "handball",
+  keeper: true,
+  overlays: ["control", "shadows", "lanes"],
+  views: { half: 20 - 1.5 },
+  teamNames: ["Attack", "Defence"],
+  ball: "handball",
+  place: "relative",
+  inset: HB.inset,
+  span: HB.span,
+  side: HB.side,
+  defaults: ["3-3 attack", "6-0 defence"],
+  formations: {
+    "3-3 attack": [HB_KEEPER, hbSlot(9, 85, true), hbSlot(10.5, 40, true), hbSlot(10.5, 0, true), hbSlot(10.5, -40, true), hbSlot(9, -85, true), hbSlot(6.3, 0, true)],
+    "2-4 attack": [HB_KEEPER, hbSlot(9, 85, true), hbSlot(10.5, 22, true), hbSlot(10.5, -22, true), hbSlot(9, -85, true), hbSlot(6.6, 22, true), hbSlot(6.6, -22, true)],
+    "6-0 defence": [HB_KEEPER, hbSlot(6.6, 72), hbSlot(6.6, 44), hbSlot(6.6, 15), hbSlot(6.6, -15), hbSlot(6.6, -44), hbSlot(6.6, -72)],
+    "5-1 defence": [HB_KEEPER, hbSlot(6.6, 75), hbSlot(6.6, 38), hbSlot(6.6, 0), hbSlot(6.6, -38), hbSlot(6.6, -75), hbSlot(10, 0)],
+    "3-2-1 defence": [HB_KEEPER, hbSlot(6.6, 70), hbSlot(6.6, 0), hbSlot(6.6, -70), hbSlot(8.6, 35), hbSlot(8.6, -35), hbSlot(10.8, 0)],
+  },
+};
+
+/* Volleyball: 18 × 9 m court with a 3 m free zone. Net at x = 12. ----------
+   Slots are in rotation order: positions 1 to 6. Home faces +x, so its
+   right-hand side is the bottom of the court. */
+
+type Six = AbsSlot[];
+const mirror = (set: Six): Six => set.map(([x, y, n]) => [24 - x, 15 - y, n]);
+const ROLES = ["Setter", "Outside", "Middle", "Opposite", "Outside", "Libero"];
+const named = (pts: [number, number][]): Six => pts.map(([x, y], i) => [x, y, ROLES[i]]);
+
+const VOLLEY_HOME: Record<string, Six> = {
+  "Serve receive (R1)": named([[5, 11.6], [7, 9.7], [10.8, 6.8], [10.6, 4.2], [6.2, 4.6], [5.2, 7.6]]),
+  "Serving (R1)": named([[1.5, 10.5], [10.3, 10.4], [10.3, 7.5], [10.3, 4.6], [6, 4.6], [7, 7.5]]),
+  "Base defence": named([[5, 11], [11.2, 10.6], [11.2, 7.5], [11.2, 4.4], [5, 4], [4, 7.5]]),
+};
+
+const VOLLEYBALL: AbsoluteSport = {
+  id: "volleyball",
+  name: "Volleyball",
+  blurb: "6-a-side, rotations and serve receive",
+  size: "18 × 9 m",
+  m: 0.25,
+  lengthM: 24,
+  widthM: 15,
+  surface: "volley",
+  keeper: false,
+  overlays: ["rules"],
+  views: {},
+  teamNames: ["Home", "Away"],
+  sideLabels: ["Home", "Away"],
+  ball: "volleyball",
+  namedSlots: true,
+  place: "absolute",
+  ballAt: [22.9, 4.1],
+  defaults: ["Serve receive (R1)", "Serving (R1)"],
+  home: VOLLEY_HOME,
+  away: Object.fromEntries(Object.entries(VOLLEY_HOME).map(([k, v]) => [k, mirror(v)])),
+};
+
+/* Kabaddi: 13 × 10 m mat with 1 m lobbies. Midline at x = 7.5. -------------
+   Home raids from the left half into the defenders' half on the right. */
+
+export const KABADDI = { x0: 1, x1: 14, mid: 7.5, baulk: 3.75, bonus: 4.75, y0: 2, y1: 12, lobby: 1 } as const;
+
+const KAB_DEF = ["Right corner", "Right cover", "Right in", "Centre", "Left in", "Left cover", "Left corner"];
+const kabDef = (xs: number[], ys: number[]): AbsSlot[] => KAB_DEF.map((n, i) => [xs[i], ys[i], n]);
+const KAB_RAIDERS = ["Raider", "Left corner", "Left cover", "Left in", "Right in", "Right cover", "Right corner"];
+
+const KABADDI_SPORT: AbsoluteSport = {
+  id: "kabaddi",
+  name: "Kabaddi",
+  blurb: "Raids, tackles and bonus lines",
+  size: "13 × 10 m",
+  m: 0.156,
+  lengthM: 15,
+  widthM: 14,
+  surface: "mat",
+  keeper: false,
+  overlays: ["rules"],
+  views: {},
+  teamNames: ["Raiding", "Defending"],
+  sideLabels: ["Raid", "Defence"],
+  ball: "none",
+  namedSlots: true,
+  place: "absolute",
+  ballAt: [-5, -5],
+  defaults: ["Raid", "Standard arc"],
+  home: {
+    Raid: [[8.7, 7, KAB_RAIDERS[0]], [4.6, 3, KAB_RAIDERS[1]], [4.2, 4.6, KAB_RAIDERS[2]], [3.9, 6.2, KAB_RAIDERS[3]], [3.9, 7.8, KAB_RAIDERS[4]], [4.2, 9.4, KAB_RAIDERS[5]], [4.6, 11, KAB_RAIDERS[6]]],
+    "Bonus attempt": [[12.9, 7, KAB_RAIDERS[0]], [4.6, 3, KAB_RAIDERS[1]], [4.2, 4.6, KAB_RAIDERS[2]], [3.9, 6.2, KAB_RAIDERS[3]], [3.9, 7.8, KAB_RAIDERS[4]], [4.2, 9.4, KAB_RAIDERS[5]], [4.6, 11, KAB_RAIDERS[6]]],
+  },
+  away: {
+    "Standard arc": kabDef([12.7, 12.0, 11.4, 11.1, 11.4, 12.0, 12.7], [2.8, 4.3, 5.7, 7, 8.3, 9.7, 11.2]),
+    "Deep defence": kabDef([13.4, 13.0, 12.6, 12.4, 12.6, 13.0, 13.4], [2.8, 4.3, 5.7, 7, 8.3, 9.7, 11.2]),
+    "Right-side block": kabDef([12.7, 12.2, 11.6, 11.1, 11.6, 12.4, 13.0], [2.6, 3.8, 5, 6.2, 7.6, 9.6, 11.4]),
+  },
+};
+
 export const SPORTS: Record<SportId, Sport> = {
   football: FOOTBALL,
   futsal: FUTSAL,
   sevens: SEVENS,
   basketball: BASKETBALL,
   cricket: CRICKET,
+  hockey: HOCKEY,
+  handball: HANDBALL,
+  volleyball: VOLLEYBALL,
+  kabaddi: KABADDI_SPORT,
 };
 
-export const SPORT_IDS: SportId[] = ["football", "futsal", "sevens", "cricket", "basketball"];
+export const SPORT_IDS: SportId[] = ["football", "futsal", "sevens", "cricket", "basketball", "hockey", "handball", "volleyball", "kabaddi"];
 
 export const sportOf = (id: SportId | undefined): Sport => SPORTS[id ?? "football"] ?? FOOTBALL;
 
