@@ -1,6 +1,6 @@
 /* Tactora service worker: makes the board open offline.
    Boards live in localStorage and the URL hash, so caching the app shell is enough. */
-const VERSION = "tactora-v1";
+const VERSION = "tactora-v2";
 const SHELL = ["/", "/manifest.webmanifest", "/icon.svg", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -29,10 +29,15 @@ self.addEventListener("fetch", (event) => {
       fetch(req)
         .then((res) => {
           const copy = res.clone();
-          caches.open(VERSION).then((cache) => cache.put("/", copy));
+          if (res.ok) caches.open(VERSION).then((cache) => cache.put(url.pathname, copy));
           return res;
         })
-        .catch(() => caches.match("/").then((res) => res || Response.error())),
+        .catch(() =>
+          caches
+            .match(url.pathname)
+            .then((res) => res || caches.match("/"))
+            .then((res) => res || Response.error()),
+        ),
     );
     return;
   }

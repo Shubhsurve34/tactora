@@ -70,4 +70,6 @@ No environment variables are needed.
 - `components/Pitch.tsx`: the SVG pitch and every overlay
 - `components/TacticsBoard.tsx`: state, tools, timeline, panels
 - `components/AppShell.tsx`: service worker registration and the Install app button
+- `lib/site.ts`: site URL, owner, contact email and legal links in one place
+- `app/privacy`, `app/terms`, `app/refunds`, `app/contact`: legal and contact pages (shared frame in `components/LegalPage.tsx`); `app/sitemap.ts`, `app/robots.ts`, `app/not-found.tsx`
 - `app/opengraph-image.tsx`: the link preview image; `app/manifest.ts` and `public/sw.js`: installable, offline app
