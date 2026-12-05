@@ -17,6 +17,7 @@ import {
   spaceControl,
   teamShape,
 } from "@/lib/analysis";
+import { type Rules, rulesFor } from "@/lib/rules";
 
 export type Analysis = {
   dots: Dot[];
@@ -26,6 +27,7 @@ export type Analysis = {
   possession: Possession | null;
   shadows: { id: string; points: [number, number][] }[];
   lanes: Lane[];
+  rules: Rules;
 };
 
 /** All analysis for the frame on screen. Cheap enough to run on every drag move. */
@@ -65,6 +67,7 @@ export function useAnalysis(board: Board, frame: Frame): Analysis {
       possession: poss,
       shadows,
       lanes,
+      rules: can.has("rules") ? rulesFor(sport, dots, board.players, frame.ball) : null,
     };
   }, [board.players, board.away.shown, board.sport, frame]);
 }

@@ -10,7 +10,7 @@ import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from "./Icons";
 
 
 /** Width / height of the surface as drawn, so it fits the screen in every sport and view. */
-function pitchAspect(board: Board, vertical: boolean): number {
+export function pitchAspect(board: Board, vertical: boolean): number {
   const { W: w, H: h } = dims(sportOf(board.sport));
   const W = w + PAD * 2;
   const H = h + PAD * 2;

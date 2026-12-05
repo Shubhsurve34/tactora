@@ -4,6 +4,7 @@ import type { RefObject } from "react";
 import type { Board, Drawing, Frame, XY, Zone } from "@/lib/board";
 import { viewStart } from "@/lib/board";
 import { dims, sportOf } from "@/lib/sports";
+import { COURT, CRICKET, CRICKET_LIMITS } from "@/lib/rules";
 import { BallGlyph, Markings, SurfaceBg, SurfaceDefs } from "./Surface";
 import { cometPath, curvePath, darken, lighten, passStroke, runStroke, textOn } from "@/lib/strokes";
 import type { Analysis } from "./useAnalysis";
@@ -32,6 +33,8 @@ type Props = {
   onErase: (e: React.PointerEvent, kind: "drawing" | "zone" | "mark" | "label", id: string) => void;
   onMove: (e: React.PointerEvent) => void;
   onUp: (e: React.PointerEvent) => void;
+  /** Extra marks drawn on top, in board units (quiz answers). */
+  extra?: React.ReactNode;
 };
 
 const pts = (points: XY[]) => points.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(" ");
@@ -41,6 +44,7 @@ const BODY = "'Hanken Grotesk', Arial, Helvetica, sans-serif";
 const OFFSIDE = "#ffd60a";
 const RUN = "#ffffff";
 const PASS = "#d9ff5c";
+const WARN = "#ff5a3c";
 
 export function Pitch({
   board,
@@ -55,6 +59,7 @@ export function Pitch({
   draftZone,
   draftMark,
   analysis,
+  extra,
   svgRef,
   fieldRef,
   onPitchDown,
@@ -85,6 +90,17 @@ export function Pitch({
   if (draftLine) lines.push(draftLine);
   const zones = draftZone ? [...board.zones, draftZone] : board.zones;
   const offsideIds = new Set(overlays.offside ? analysis.offside.flatMap((o) => o.offside) : []);
+  const rules = overlays.rules ? analysis.rules : null;
+  // Players a rule check is pointing at, with the colour to ring them in.
+  const ruleRing = new Map<string, string>();
+  if (rules?.kind === "cricket") {
+    const over = rules.outside.length > CRICKET_LIMITS.later;
+    rules.outside.forEach((id) => ruleRing.set(id, over ? WARN : OFFSIDE));
+    if (rules.legBehind.length > CRICKET_LIMITS.legBehind) rules.legBehind.forEach((id) => ruleRing.set(id, WARN));
+  } else if (rules?.kind === "basketball") {
+    rules.inPaint.forEach((id) => ruleRing.set(id, rules.inPaint.length > 1 ? WARN : OFFSIDE));
+  }
+  const um = 1 / sport.m;
 
   const W = PITCH_W + PAD * 2;
   const H = PITCH_H + PAD * 2;
@@ -335,6 +351,53 @@ export function Pitch({
           </g>
         )}
 
+        {/* Rule checks */}
+        {rules?.kind === "cricket" && (
+          <g pointerEvents="none">
+            <clipPath id="oval-clip">
+              <ellipse cx={CRICKET.cx * um} cy={CRICKET.cy * um} rx={72 * um} ry={66 * um} />
+            </clipPath>
+            <path
+              d={(() => {
+                const { cx, cy, halfPitch: h, ring: r } = CRICKET;
+                return `M ${(cx - h) * um} ${(cy - r) * um} L ${(cx + h) * um} ${(cy - r) * um} A ${r * um} ${r * um} 0 0 1 ${(cx + h) * um} ${(cy + r) * um} L ${(cx - h) * um} ${(cy + r) * um} A ${r * um} ${r * um} 0 0 1 ${(cx - h) * um} ${(cy - r) * um} Z`;
+              })()}
+              fill="none"
+              stroke={rules.outside.length > CRICKET_LIMITS.later ? WARN : OFFSIDE}
+              strokeOpacity={0.75}
+              strokeWidth={0.35}
+              strokeDasharray="1.2 0.9"
+            />
+            <rect
+              x={(CRICKET.cx + CRICKET.halfPitch - CRICKET.crease) * um}
+              y={CRICKET.cy * um}
+              width={(sport.lengthM - CRICKET.cx - CRICKET.halfPitch + CRICKET.crease) * um}
+              height={(sport.widthM - CRICKET.cy) * um}
+              fill={rules.legBehind.length > CRICKET_LIMITS.legBehind ? WARN : "#ffffff"}
+              opacity={0.07}
+              clipPath="url(#oval-clip)"
+            />
+          </g>
+        )}
+        {rules?.kind === "basketball" && (
+          <g pointerEvents="none">
+            <rect
+              x={(rules.attacking === "right" ? COURT.L - COURT.keyDepth : 0) * um}
+              y={(COURT.W / 2 - COURT.keyWidth / 2) * um}
+              width={COURT.keyDepth * um}
+              height={COURT.keyWidth * um}
+              fill="none"
+              stroke={rules.inPaint.length > 1 ? WARN : OFFSIDE}
+              strokeWidth={0.4}
+              strokeOpacity={rules.inPaint.length ? 0.9 : 0.45}
+              strokeDasharray="1.2 0.9"
+            />
+            {rules.crowded.map((c) => (
+              <line key={c.a + c.b} x1={c.x1} y1={c.y1} x2={c.x2} y2={c.y2} stroke={WARN} strokeWidth={0.3} strokeDasharray="0.6 0.5" strokeLinecap="round" />
+            ))}
+          </g>
+        )}
+
         {/* Where everyone came from */}
         {prevFrame && !playing && (
           <g pointerEvents="none">
@@ -463,6 +526,7 @@ export function Pitch({
                   <circle r={2.75} fill="none" stroke={OFFSIDE} strokeWidth={0.32} />
                 </>
               )}
+              {ruleRing.has(p.id) && <circle r={2.8} fill="none" stroke={ruleRing.get(p.id)} strokeWidth={0.34} strokeDasharray="0.7 0.45" />}
               {carrier && <circle r={2.85} fill="none" stroke={PASS} strokeWidth={0.26} strokeDasharray="0.55 0.4" />}
               {isSel && <circle data-ui r={3.05} fill="none" stroke={PASS} strokeWidth={0.38} className="select-ring" />}
               <g filter="url(#lift)">
@@ -491,6 +555,7 @@ export function Pitch({
           <ellipse cx={0.35} cy={0.7} rx={0.95} ry={0.55} fill="rgba(2,18,8,0.4)" filter="url(#soft)" />
           <BallGlyph sport={sport} />
         </g>
+        {extra}
       </g>
     </svg>
   );

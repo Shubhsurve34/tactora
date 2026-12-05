@@ -67,9 +67,11 @@ export type Overlays = {
   offside: boolean;
   shadows: boolean;
   lanes: boolean;
+  /** Sport rules: cricket fielding restrictions, basketball paint and spacing. */
+  rules: boolean;
 };
 
-export const OVERLAY_KEYS: (keyof Overlays)[] = ["control", "shape", "offside", "shadows", "lanes"];
+export const OVERLAY_KEYS: (keyof Overlays)[] = ["control", "shape", "offside", "shadows", "lanes", "rules"];
 
 export type TeamInfo = { name: string; color: string; formation: string };
 
@@ -98,7 +100,7 @@ export const HOME_COLOR = "#d8432b";
 export const AWAY_COLOR = "#2443c9";
 export const TEAM_COLORS = ["#d8432b", "#2443c9", "#16201b", "#f2f4ef", "#e0a400", "#7b2fbf", "#0f8a5f", "#e0569b"];
 
-export const DEFAULT_OVERLAYS: Overlays = { control: false, shape: false, offside: false, shadows: false, lanes: false };
+export const DEFAULT_OVERLAYS: Overlays = { control: false, shape: false, offside: false, shadows: false, lanes: false, rules: true };
 
 const round = (n: number) => Math.round(n * 10) / 10;
 export const clampX = (x: number, sport: Sport = SPORTS.football) => Math.min(dims(sport).W + 2, Math.max(-2, x));
