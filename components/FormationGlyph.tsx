@@ -1,19 +1,45 @@
-import { FORMATIONS, slotPosition } from "@/lib/board";
+import { type Team, teamInFormation } from "@/lib/board";
+import { type Sport, dims } from "@/lib/sports";
 
-/** A tiny pitch with the formation's shape, attacking right. */
-export function FormationGlyph({ formation, color }: { formation: string; color: string }) {
-  const slots = FORMATIONS[formation] ?? [];
+/**
+ * A tiny upright picture of a set-up. Field sports show the team's own
+ * half attacking up; basketball shows the half-court; cricket the whole oval.
+ */
+export function FormationGlyph({ formation, color, sport, team = "home" }: { formation: string; color: string; sport: Sport; team?: Team }) {
+  const { W, H } = dims(sport);
+  const side: Team = sport.place === "relative" ? "home" : team;
+  const { pos } = teamInFormation(side, formation, sport);
+  const keeper = sport.keeper && sport.place === "relative";
+
+  const place = ([x, y]: [number, number]): [number, number] => {
+    if (sport.place === "relative") return [((H - y) / H) * 55, 68 - (x / (W / 2)) * 66];
+    if (sport.surface === "oval") return [(y / H) * 55, ((W - x) / W) * 68];
+    // Half-court, basket at the top.
+    return [(y / H) * 55, Math.max(2, ((W - x) / (W / 2)) * 66)];
+  };
+
   return (
     <svg className="formation-glyph" viewBox="-3 -3 61 74" aria-hidden="true" focusable="false">
-      <rect x={0} y={0} width={55} height={68} rx={3} className="fg-turf" />
-      <line x1={0} y1={0.5} x2={55} y2={0.5} className="fg-line" />
-      <rect x={13.8} y={52} width={27.4} height={16} className="fg-line" fill="none" />
-      {slots.map(([depth, width], i) => {
-        // Draw upright: own goal at the bottom, attacking up.
-        const [x, y] = slotPosition("home", depth, width);
-        const cx = 68 - y;
-        const cy = 68 - (x / 52.5) * 66;
-        return <circle key={i} cx={(cx / 68) * 55} cy={cy} r={i === 0 ? 3.4 : 4.4} fill={i === 0 ? "currentColor" : color} className={i === 0 ? "fg-keeper" : undefined} />;
+      {sport.surface === "oval" ? (
+        <ellipse cx={27.5} cy={34} rx={27.5} ry={34} className="fg-turf" />
+      ) : (
+        <rect x={0} y={0} width={55} height={68} rx={3} className="fg-turf" />
+      )}
+      {sport.surface === "oval" ? (
+        <rect x={25.5} y={26} width={4} height={16} className="fg-line" fill="none" />
+      ) : sport.place === "relative" ? (
+        <>
+          <line x1={0} y1={0.5} x2={55} y2={0.5} className="fg-line" />
+          <rect x={13.8} y={52} width={27.4} height={16} className="fg-line" fill="none" />
+        </>
+      ) : (
+        <path d="M 6 0 L 6 6 A 21.5 21.5 0 0 0 49 6 L 49 0 M 19 0 L 19 22 L 36 22 L 36 0" className="fg-line" fill="none" />
+      )}
+      {Object.values(pos).map((p, i) => {
+        const [cx, cy] = place(p);
+        const gk = keeper && i === 0;
+        const r = sport.surface === "oval" ? 3.2 : gk ? 3.4 : 4.4;
+        return <circle key={i} cx={cx} cy={cy} r={r} fill={gk ? "currentColor" : color} className={gk ? "fg-keeper" : undefined} />;
       })}
     </svg>
   );

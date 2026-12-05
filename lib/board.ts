@@ -9,6 +9,11 @@
  * be played back as an animation.
  */
 
+import { type Sport, type SportId, SPORTS, SPORT_IDS, dims, formationNames, sportOf } from "./sports";
+
+export type { Sport, SportId } from "./sports";
+
+/** Football pitch size in metres (units and metres are the same for football). */
 export const PITCH_W = 105;
 export const PITCH_H = 68;
 export const HALF = PITCH_W / 2;
@@ -46,6 +51,16 @@ export const VIEWS: Record<PitchView, { x0: number; name: string; short: string 
 };
 export const VIEW_KEYS: PitchView[] = ["full", "half", "third"];
 
+/** Where a view starts along the surface, in board units, or null if the sport has no such view. */
+export function viewStart(sport: Sport, view: PitchView): number | null {
+  if (view === "full") return 0;
+  const m = sport.views[view];
+  return m === undefined ? null : m / sport.m;
+}
+
+/** Views a sport offers, full first. */
+export const viewsFor = (sport: Sport): PitchView[] => VIEW_KEYS.filter((v) => viewStart(sport, v) !== null);
+
 export type Overlays = {
   control: boolean;
   shape: boolean;
@@ -69,60 +84,15 @@ export type Board = {
   marks: Mark[];
   labels: Label[];
   view: PitchView;
+  sport: SportId;
   overlays: Overlays;
 };
 
-/** [depth, width] pairs, goalkeeper first. depth 0 = own goal line. width 0 = the team's right flank. */
-export const FORMATIONS: Record<string, [number, number][]> = {
-  "4-3-3": [
-    [0.02, 0.5],
-    [0.28, 0.12], [0.24, 0.37], [0.24, 0.63], [0.28, 0.88],
-    [0.55, 0.28], [0.5, 0.5], [0.55, 0.72],
-    [0.86, 0.15], [0.9, 0.5], [0.86, 0.85],
-  ],
-  "4-4-2": [
-    [0.02, 0.5],
-    [0.27, 0.12], [0.24, 0.37], [0.24, 0.63], [0.27, 0.88],
-    [0.57, 0.12], [0.54, 0.37], [0.54, 0.63], [0.57, 0.88],
-    [0.88, 0.38], [0.88, 0.62],
-  ],
-  "4-2-3-1": [
-    [0.02, 0.5],
-    [0.27, 0.12], [0.24, 0.37], [0.24, 0.63], [0.27, 0.88],
-    [0.47, 0.37], [0.47, 0.63],
-    [0.7, 0.15], [0.7, 0.5], [0.7, 0.85],
-    [0.92, 0.5],
-  ],
-  "3-5-2": [
-    [0.02, 0.5],
-    [0.24, 0.25], [0.22, 0.5], [0.24, 0.75],
-    [0.55, 0.08], [0.5, 0.32], [0.46, 0.5], [0.5, 0.68], [0.55, 0.92],
-    [0.88, 0.38], [0.88, 0.62],
-  ],
-  "3-4-3": [
-    [0.02, 0.5],
-    [0.24, 0.25], [0.22, 0.5], [0.24, 0.75],
-    [0.55, 0.1], [0.52, 0.37], [0.52, 0.63], [0.55, 0.9],
-    [0.86, 0.15], [0.9, 0.5], [0.86, 0.85],
-  ],
-  "5-3-2": [
-    [0.02, 0.5],
-    [0.33, 0.06], [0.24, 0.28], [0.22, 0.5], [0.24, 0.72], [0.33, 0.94],
-    [0.55, 0.28], [0.52, 0.5], [0.55, 0.72],
-    [0.88, 0.38], [0.88, 0.62],
-  ],
-};
+/** Football formations: [depth, width] pairs, goalkeeper first. depth 0 = own goal line. width 0 = the team's right flank. */
+export const FORMATIONS: Record<string, [number, number][]> = (SPORTS.football as Extract<Sport, { place: "relative" }>).formations;
 
 export const FORMATION_NAMES = Object.keys(FORMATIONS);
 
-const SHIRTS: Record<string, number[]> = {
-  "4-3-3": [1, 2, 5, 4, 3, 8, 6, 10, 7, 9, 11],
-  "4-4-2": [1, 2, 5, 4, 3, 7, 8, 6, 11, 9, 10],
-  "4-2-3-1": [1, 2, 5, 4, 3, 6, 8, 7, 10, 11, 9],
-  "3-5-2": [1, 5, 4, 6, 2, 8, 10, 7, 3, 9, 11],
-  "3-4-3": [1, 5, 4, 6, 2, 8, 10, 3, 7, 9, 11],
-  "5-3-2": [1, 2, 5, 4, 6, 3, 8, 10, 7, 9, 11],
-};
 
 export const HOME_COLOR = "#d8432b";
 export const AWAY_COLOR = "#2443c9";
@@ -131,58 +101,90 @@ export const TEAM_COLORS = ["#d8432b", "#2443c9", "#16201b", "#f2f4ef", "#e0a400
 export const DEFAULT_OVERLAYS: Overlays = { control: false, shape: false, offside: false, shadows: false, lanes: false };
 
 const round = (n: number) => Math.round(n * 10) / 10;
-export const clampX = (x: number) => Math.min(PITCH_W + 2, Math.max(-2, x));
-export const clampY = (y: number) => Math.min(PITCH_H + 2, Math.max(-2, y));
+export const clampX = (x: number, sport: Sport = SPORTS.football) => Math.min(dims(sport).W + 2, Math.max(-2, x));
+export const clampY = (y: number, sport: Sport = SPORTS.football) => Math.min(dims(sport).H + 2, Math.max(-2, y));
 
 /** Slot 0 of each team is the goalkeeper. */
-export const isKeeper = (id: string) => id.length === 2 && id[1] === "0";
+export const isKeeper = (id: string, sport: Sport = SPORTS.football) => sport.keeper && id.length === 2 && id[1] === "0";
 
-/** Where a formation slot sits on the pitch for a team. */
-export function slotPosition(team: Team, depth: number, width: number): XY {
-  const along = 3 + depth * 43;
-  const x = team === "home" ? along : PITCH_W - along;
+/** Where a formation slot sits on the surface for a team, in board units. */
+export function slotPosition(team: Team, depth: number, width: number, sport: Sport = SPORTS.football): XY {
+  if (sport.place !== "relative") return [0, 0];
+  const along = sport.inset + depth * sport.span;
+  const x = team === "home" ? along : sport.lengthM - along;
   // Home attacks left-to-right, so its right flank is the bottom touchline; away is mirrored.
-  const across = 4 + width * (PITCH_H - 8);
-  const y = team === "home" ? PITCH_H - across : across;
-  return [round(x), round(y)];
+  const across = sport.side + width * (sport.widthM - sport.side * 2);
+  const y = team === "home" ? sport.widthM - across : across;
+  return [round(x / sport.m), round(y / sport.m)];
 }
 
-export function teamInFormation(team: Team, formation: string): { players: Player[]; pos: Record<string, XY> } {
-  const slots = FORMATIONS[formation] ?? FORMATIONS["4-3-3"];
-  const shirts = SHIRTS[formation] ?? SHIRTS["4-3-3"];
+/** Players and positions for one side in a set-up. Cricket fielders are named after their positions. */
+export function teamInFormation(
+  team: Team,
+  formation: string,
+  sport: Sport = SPORTS.football,
+): { players: Player[]; pos: Record<string, XY> } {
   const players: Player[] = [];
   const pos: Record<string, XY> = {};
-  slots.forEach(([depth, width], i) => {
-    const id = `${team[0]}${i}`;
-    players.push({ id, team, num: shirts[i] ?? i + 1, name: "" });
-    pos[id] = slotPosition(team, depth, width);
-  });
+  const fallback = sport.defaults[team === "home" ? 0 : 1];
+  if (sport.place === "relative") {
+    const slots = sport.formations[formation] ?? sport.formations[fallback];
+    const shirts = sport.shirts?.[formation] ?? sport.shirts?.[fallback];
+    slots.forEach(([depth, width], i) => {
+      const id = `${team[0]}${i}`;
+      players.push({ id, team, num: shirts?.[i] ?? i + 1, name: "" });
+      pos[id] = slotPosition(team, depth, width, sport);
+    });
+  } else {
+    const sets = team === "home" ? sport.home : sport.away;
+    const slots = sets[formation] ?? sets[fallback];
+    slots.forEach(([x, y, label], i) => {
+      const id = `${team[0]}${i}`;
+      players.push({ id, team, num: i + 1, name: sport.namedSlots ? (label ?? "") : "" });
+      pos[id] = [round(x / sport.m), round(y / sport.m)];
+    });
+  }
   return { players, pos };
 }
 
-export function defaultBoard(): Board {
-  const home = teamInFormation("home", "4-3-3");
-  const away = teamInFormation("away", "4-4-2");
+/** Where the ball starts for a sport, in board units. */
+export function ballStart(sport: Sport): XY {
+  if (sport.place === "absolute") return [round(sport.ballAt[0] / sport.m), round(sport.ballAt[1] / sport.m)];
+  const { W, H } = dims(sport);
+  return [W / 2, H / 2];
+}
+
+export function defaultBoard(sportId: SportId = "football"): Board {
+  const sport = sportOf(sportId);
+  const [hf, af] = sport.defaults;
+  const home = teamInFormation("home", hf, sport);
+  const away = teamInFormation("away", af, sport);
   return {
     title: "",
-    home: { name: "Home", color: HOME_COLOR, formation: "4-3-3" },
-    away: { name: "Away", color: AWAY_COLOR, formation: "4-4-2", shown: true },
+    home: { name: sport.teamNames[0], color: HOME_COLOR, formation: hf },
+    away: { name: sport.teamNames[1], color: AWAY_COLOR, formation: af, shown: true },
     players: [...home.players, ...away.players],
-    frames: [{ pos: { ...home.pos, ...away.pos }, ball: [HALF, PITCH_H / 2], note: "" }],
+    frames: [{ pos: { ...home.pos, ...away.pos }, ball: ballStart(sport), note: "" }],
     drawings: [],
     zones: [],
     marks: [],
     labels: [],
     view: "full",
+    sport: sport.id,
     overlays: { ...DEFAULT_OVERLAYS },
   };
 }
 
 /** Move a team into a formation in one step, keeping names and numbers. */
 export function applyFormation(board: Board, team: Team, formation: string, step: number): Board {
-  const { pos } = teamInFormation(team, formation);
+  const sport = sportOf(board.sport);
+  const { players: named, pos } = teamInFormation(team, formation, sport);
   const frames = board.frames.map((f, i) => (i === step ? { ...f, pos: { ...f.pos, ...pos } } : f));
-  return { ...board, [team]: { ...board[team], formation }, frames };
+  // Cricket fielders take the name of their new position.
+  const players = sport.namedSlots
+    ? board.players.map((p) => named.find((n) => n.id === p.id) ?? p)
+    : board.players;
+  return { ...board, players, [team]: { ...board[team], formation }, frames };
 }
 
 export function addStep(board: Board, after: number): Board {
@@ -255,9 +257,10 @@ export function frameAt(board: Board, t: number): Frame {
    on a server. Compact arrays keep links short; deflate shrinks them more
    where the browser supports CompressionStream.
 
-   v2: [2, title, home, away, players, frames, drawings, zones, marks, overlayBits, notes?, labels?, view?]
+   v2: [2, title, home, away, players, frames, drawings, zones, marks, overlayBits, notes?, labels?, view?, sport?]
        notes (one caption per step), labels ([step, x, y, text]) and view
-       (0 full, 1 half, 2 third) are only written when used, and older
+       (0 full, 1 half, 2 third) and sport (index in SPORT_IDS, 0 football)
+       are only written when used, and older
        readers ignore them, so links stay compatible both ways.
    v1 (first release): one frame, positions stored per player.
    -------------------------------------------------------------------------- */
@@ -282,7 +285,8 @@ export function pack(board: Board): unknown[] {
     .filter((l) => l.text.trim())
     .map((l) => [l.step, round(l.x), round(l.y), l.text.slice(0, MAX_LABEL)]);
   const view = VIEW_KEYS.indexOf(board.view);
-  const extras: unknown[] = [notes, labels.length ? labels : 0, view > 0 ? view : 0];
+  const sport = SPORT_IDS.indexOf(board.sport);
+  const extras: unknown[] = [notes, labels.length ? labels : 0, view > 0 ? view : 0, sport > 0 ? sport : 0];
   while (extras.length && extras[extras.length - 1] === 0) extras.pop();
   return out.concat(extras);
 }
@@ -291,16 +295,18 @@ const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFin
 const str = (v: unknown, max: number, fallback = "") => (typeof v === "string" ? v.slice(0, max) : fallback);
 const color = (v: unknown, fallback: string) =>
   typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : fallback;
-const formation = (v: unknown, fallback: string) => (typeof v === "string" && v in FORMATIONS ? v : fallback);
+const formation = (v: unknown, names: string[], fallback: string) =>
+  typeof v === "string" && names.includes(v) ? v : fallback;
 const shirt = (v: unknown, fallback: number) => (isNum(v) ? Math.max(0, Math.min(99, Math.round(v))) : fallback);
-const point = (x: unknown, y: unknown): XY => [clampX(isNum(x) ? x : HALF), clampY(isNum(y) ? y : PITCH_H / 2)];
 
-function teamInfo(raw: unknown, fallbackName: string, fallbackColor: string, fallbackFormation: string): TeamInfo {
+
+function teamInfo(raw: unknown, sport: Sport, team: Team, fallbackColor: string): TeamInfo {
   const a = Array.isArray(raw) ? raw : [];
+  const i = team === "home" ? 0 : 1;
   return {
-    name: str(a[0], 24, fallbackName),
+    name: str(a[0], 24, sport.teamNames[i]),
     color: color(a[1], fallbackColor),
-    formation: formation(a[2], fallbackFormation),
+    formation: formation(a[2], formationNames(sport, team), sport.defaults[i]),
   };
 }
 
@@ -310,7 +316,12 @@ export function unpack(data: unknown): Board | null {
   if (data[0] === 1) return unpackV1(data);
   if (data[0] !== 2) return null;
 
-  const [, title, home, away, players, frames, drawings, zones, marks, bits, notes, labels, view] = data as unknown[];
+  const [, title, home, away, players, frames, drawings, zones, marks, bits, notes, labels, view, sportIdx] = data as unknown[];
+  const sport = sportOf((isNum(sportIdx) && SPORT_IDS[sportIdx]) || "football");
+  const { W, H } = dims(sport);
+  const cx = (x: number) => clampX(x, sport);
+  const cy = (y: number) => clampY(y, sport);
+  const point = (x: unknown, y: unknown): XY => [cx(isNum(x) ? x : W / 2), cy(isNum(y) ? y : H / 2)];
   if (!Array.isArray(players) || !Array.isArray(frames) || frames.length === 0) return null;
 
   const counts = { home: 0, away: 0 };
@@ -343,10 +354,10 @@ export function unpack(data: unknown): Board | null {
         id: `d${i}`,
         kind: d[0] === 0 ? "run" : "pass",
         step,
-        x1: clampX(d[2] as number),
-        y1: clampY(d[3] as number),
-        x2: clampX(d[4] as number),
-        y2: clampY(d[5] as number),
+        x1: cx(d[2] as number),
+        y1: cy(d[3] as number),
+        x2: cx(d[4] as number),
+        y2: cy(d[5] as number),
       });
     });
   }
@@ -361,8 +372,8 @@ export function unpack(data: unknown): Board | null {
         kind: z[0] === 0 ? "press" : "space",
         x,
         y,
-        w: Math.max(1, Math.min(PITCH_W, z[3] as number)),
-        h: Math.max(1, Math.min(PITCH_H, z[4] as number)),
+        w: Math.max(1, Math.min(W, z[3] as number)),
+        h: Math.max(1, Math.min(H, z[4] as number)),
       });
     });
   }
@@ -398,21 +409,24 @@ export function unpack(data: unknown): Board | null {
   const awayRaw = Array.isArray(away) ? away : [];
   return {
     title: str(title, 60),
-    home: teamInfo(home, "Home", HOME_COLOR, "4-3-3"),
-    away: { ...teamInfo(away, "Away", AWAY_COLOR, "4-4-2"), shown: awayRaw[3] !== 0 },
+    home: teamInfo(home, sport, "home", HOME_COLOR),
+    away: { ...teamInfo(away, sport, "away", AWAY_COLOR), shown: awayRaw[3] !== 0 },
     players: outPlayers,
     frames: outFrames,
     drawings: outDrawings,
     zones: outZones,
     marks: outMarks,
     labels: outLabels,
-    view: (isNum(view) && VIEW_KEYS[view]) || "full",
+    view: ((isNum(view) && VIEW_KEYS[view]) || "full") as PitchView,
+    sport: sport.id,
     overlays,
   };
 }
 
 function unpackV1(data: unknown[]): Board | null {
   const [, title, home, away, players, ball, drawings] = data;
+  const sport = SPORTS.football;
+  const point = (x: unknown, y: unknown): XY => [clampX(isNum(x) ? x : HALF), clampY(isNum(y) ? y : PITCH_H / 2)];
   if (!Array.isArray(players)) return null;
   const counts = { home: 0, away: 0 };
   const outPlayers: Player[] = [];
@@ -444,8 +458,8 @@ function unpackV1(data: unknown[]): Board | null {
   const awayRaw = Array.isArray(away) ? away : [];
   return {
     title: str(title, 60),
-    home: teamInfo(home, "Home", HOME_COLOR, "4-3-3"),
-    away: { ...teamInfo(away, "Away", AWAY_COLOR, "4-4-2"), shown: awayRaw[3] !== 0 },
+    home: teamInfo(home, sport, "home", HOME_COLOR),
+    away: { ...teamInfo(away, sport, "away", AWAY_COLOR), shown: awayRaw[3] !== 0 },
     players: outPlayers,
     frames: [{ pos, ball: point(b[0], b[1]), note: "" }],
     drawings: outDrawings,
@@ -453,6 +467,7 @@ function unpackV1(data: unknown[]): Board | null {
     marks: [],
     labels: [],
     view: "full",
+    sport: "football",
     overlays: { ...DEFAULT_OVERLAYS },
   };
 }

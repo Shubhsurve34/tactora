@@ -1,18 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type Board, type PitchView, PITCH_H, PITCH_W, VIEWS, frameAt } from "@/lib/board";
+import { type Board, frameAt, viewStart } from "@/lib/board";
+import { dims, sportOf } from "@/lib/sports";
 import { MOVE_MS } from "@/lib/export";
 import { PAD, Pitch } from "./Pitch";
 import { useAnalysis } from "./useAnalysis";
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from "./Icons";
 
 
-/** Width / height of the pitch as drawn, so it fits the screen in every view. */
-function pitchAspect(view: PitchView, vertical: boolean): number {
-  const W = PITCH_W + PAD * 2;
-  const H = PITCH_H + PAD * 2;
-  if (view !== "full") return H / (PITCH_W - VIEWS[view].x0 + PAD);
+/** Width / height of the surface as drawn, so it fits the screen in every sport and view. */
+function pitchAspect(board: Board, vertical: boolean): number {
+  const { W: w, H: h } = dims(sportOf(board.sport));
+  const W = w + PAD * 2;
+  const H = h + PAD * 2;
+  const x0 = viewStart(sportOf(board.sport), board.view) ?? 0;
+  if (board.view !== "full" && x0 > 0) return H / (w - x0 + PAD);
   return vertical ? H / W : W / H;
 }
 
@@ -147,7 +150,7 @@ export function Presenter({ board, startStep, vertical, onClose }: Props) {
       </div>
 
       <div className="present-stage">
-        <div className="present-pitch" style={{ "--aspect": pitchAspect(board.view, vertical) } as React.CSSProperties}>
+        <div className="present-pitch" style={{ "--aspect": pitchAspect(board, vertical) } as React.CSSProperties}>
           <Pitch
             board={board}
             frame={frame}

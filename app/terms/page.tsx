@@ -4,7 +4,7 @@ import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Terms of use | Tactora",
-  description: "The rules for using Tactora, the free football tactics board.",
+  description: "The rules for using Tactora, the free multi-sport tactics board.",
   alternates: { canonical: "/terms" },
 };
 
@@ -16,7 +16,7 @@ export default function Terms() {
     >
       <h2>The service</h2>
       <p>
-        Tactora is a free, browser-based football tactics board. You can draw moves, play them back, export images and
+        Tactora is a free, browser-based tactics board for football and other team sports. You can draw moves, play them back, export images and
         videos, and share boards by link. We may add, change or remove features at any time.
       </p>
 
@@ -41,7 +41,7 @@ export default function Terms() {
 
       <h2>Not affiliated</h2>
       <p>
-        Tactora is an independent tool. It is not affiliated with or endorsed by any football club, league, federation or
+        Tactora is an independent tool. It is not affiliated with or endorsed by any club, league, federation or
         player. Team names you type are just labels.
       </p>
 

@@ -1,6 +1,7 @@
 "use client";
 
 import type { Board, Overlays, Team } from "@/lib/board";
+import { sportOf } from "@/lib/sports";
 import { ControlIcon, LanesIcon, OffsideIcon, ShadowIcon, ShapeIcon } from "./Icons";
 import type { Analysis } from "./useAnalysis";
 
@@ -23,6 +24,12 @@ type Props = {
 const metres = (n: number | undefined) => (n === undefined ? null : Math.round(n));
 
 export function AnalysisPanel({ board, analysis, onToggle }: Props) {
+  const sport = sportOf(board.sport);
+  const can = new Set(sport.overlays);
+  const toggles = TOGGLES.filter(([key]) => can.has(key));
+  // Board units to real metres.
+  const m = (n: number | undefined) => (n === undefined ? undefined : n * sport.m);
+  const m2 = (n: number | undefined) => (n === undefined ? undefined : n * sport.m * sport.m);
   const teams: Team[] = board.away.shown ? ["home", "away"] : ["home"];
   const shape = (t: Team) => analysis.shapes.find((s) => s.team === t);
   const caught = (t: Team) => analysis.offside.find((o) => o.attacking === t)?.offside.length;
@@ -33,23 +40,24 @@ export function AnalysisPanel({ board, analysis, onToggle }: Props) {
   const carrier = poss?.carrier ? player(poss.carrier) : null;
 
   type Row = { label: string; unit: string; value: (t: Team) => number | null | undefined; help?: string };
-  const rows: Row[] = [
-    { label: "Pitch controlled", unit: "%", value: (t) => metres(analysis.control?.share[t]), help: "Share of the whole pitch" },
-    { label: "Final third owned", unit: "%", value: (t) => metres(analysis.control?.finalThird[t]), help: "Share of the third they attack" },
-    { label: "Defensive line", unit: "m", value: (t) => metres(shape(t)?.defLine), help: "Last outfield player to own goal" },
-    { label: "Width", unit: "m", value: (t) => metres(shape(t)?.width) },
-    { label: "Length", unit: "m", value: (t) => metres(shape(t)?.length), help: "Deepest to highest outfield player" },
-    { label: "Block area", unit: "m²", value: (t) => metres(shape(t)?.compactness), help: "Smaller is more compact" },
-    { label: "Defence to midfield", unit: "m", value: (t) => metres(shape(t)?.gaps[0]) },
-    { label: "Midfield to attack", unit: "m", value: (t) => metres(shape(t)?.gaps[1]) },
-    { label: "Caught offside", unit: "", value: (t) => caught(t) },
+  const allRows: (Row & { needs: keyof Overlays })[] = [
+    { needs: "control", label: "Space controlled", unit: "%", value: (t) => metres(analysis.control?.share[t]), help: `Share of the whole ${sport.surface === "grass" || sport.surface === "oval" ? "pitch" : "court"}` },
+    { needs: "control", label: "Final third owned", unit: "%", value: (t) => metres(analysis.control?.finalThird[t]), help: "Share of the third they attack" },
+    { needs: "shape", label: "Defensive line", unit: "m", value: (t) => metres(m(shape(t)?.defLine)), help: "Last outfield player to own goal" },
+    { needs: "shape", label: "Width", unit: "m", value: (t) => metres(m(shape(t)?.width)) },
+    { needs: "shape", label: "Length", unit: "m", value: (t) => metres(m(shape(t)?.length)), help: "Deepest to highest outfield player" },
+    { needs: "shape", label: "Block area", unit: "m²", value: (t) => metres(m2(shape(t)?.compactness)), help: "Smaller is more compact" },
+    { needs: "shape", label: "Defence to midfield", unit: "m", value: (t) => metres(m(shape(t)?.gaps[0])) },
+    { needs: "shape", label: "Midfield to attack", unit: "m", value: (t) => metres(m(shape(t)?.gaps[1])) },
+    { needs: "offside", label: "Caught offside", unit: "", value: (t) => caught(t) },
   ];
+  const rows: Row[] = allRows.filter((r) => can.has(r.needs));
 
   return (
     <>
       <div className="card card-analysis">
         <ul className="toggles">
-          {TOGGLES.map(([key, label, help, Glyph]) => (
+          {toggles.map(([key, label, help, Glyph]) => (
             <li key={key}>
               <label className={`toggle toggle-${key}${board.overlays[key] ? " is-on" : ""}`}>
                 <input type="checkbox" checked={board.overlays[key]} onChange={() => onToggle(key)} />

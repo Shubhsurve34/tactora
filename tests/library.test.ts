@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { MAX_STEPS, PITCH_H, PITCH_W, addStep, decodeBoard, defaultBoard, encodeBoard, noteStep, pack, setNote, unpack } from "../lib/board";
+import { MAX_STEPS, addStep, decodeBoard, defaultBoard, encodeBoard, noteStep, pack, setNote, unpack } from "../lib/board";
 import { MOVES } from "../lib/library";
+import { dims, sportOf } from "../lib/sports";
 
 describe("step captions", () => {
   it("survive a share link round trip", async () => {
@@ -39,13 +40,15 @@ describe("step captions", () => {
 });
 
 describe("moves library", () => {
-  it("has the four starter moves", () => {
-    expect(MOVES.map((m) => m.id)).toEqual(["overlap", "gegenpress", "third-man", "short-corner"]);
+  it("has the four football starter moves and a basketball pick and roll", () => {
+    expect(MOVES.filter((m) => m.sport === "football").map((m) => m.id)).toEqual(["overlap", "gegenpress", "third-man", "short-corner"]);
+    expect(MOVES.filter((m) => m.sport === "basketball").map((m) => m.id)).toEqual(["pick-and-roll"]);
   });
 
   for (const m of MOVES) {
     describe(m.title, () => {
       const b = m.board();
+      const { W: PW, H: PH } = dims(sportOf(b.sport));
 
       it("is a playable board with a caption on every step", () => {
         expect(b.title).toBe(m.title);
@@ -61,12 +64,12 @@ describe("moves library", () => {
             const at = f.pos[p.id];
             expect(at, `${p.id} missing`).toBeDefined();
             expect(at[0]).toBeGreaterThanOrEqual(0);
-            expect(at[0]).toBeLessThanOrEqual(PITCH_W);
+            expect(at[0]).toBeLessThanOrEqual(PW);
             expect(at[1]).toBeGreaterThanOrEqual(0);
-            expect(at[1]).toBeLessThanOrEqual(PITCH_H);
+            expect(at[1]).toBeLessThanOrEqual(PH);
           }
           expect(f.ball[0]).toBeGreaterThanOrEqual(0);
-          expect(f.ball[0]).toBeLessThanOrEqual(PITCH_W);
+          expect(f.ball[0]).toBeLessThanOrEqual(PW);
         }
       });
 
