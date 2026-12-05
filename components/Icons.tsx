@@ -297,3 +297,11 @@ export const ViewIcon = (p: IconProps) => (
     <path d="M3.5 12 H20.5 M9 5 V8.5 H15 V5" />
   </Icon>
 );
+
+/** A rule book check: a shield with a tick. */
+export const RulesIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 3 L19 5.8 V11.5 C19 16 15.8 19.4 12 21 C8.2 19.4 5 16 5 11.5 V5.8 Z" fill="currentColor" fillOpacity={0.12} />
+    <path d="M8.8 12 L11.2 14.4 L15.4 9.6" />
+  </Icon>
+);

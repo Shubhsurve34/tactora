@@ -112,7 +112,7 @@ describe("share links", () => {
     expect(back!.drawings[0]).toMatchObject({ kind: "pass", step: 1, x1: 10, y2: 40 });
     expect(back!.zones[0]).toMatchObject({ kind: "press", x: 60, w: 20 });
     expect(back!.marks[0]).toMatchObject({ from: "h4", to: "a9" });
-    expect(back!.overlays).toEqual({ control: true, shape: false, offside: false, shadows: false, lanes: true });
+    expect(back!.overlays).toEqual({ control: true, shape: false, offside: false, shadows: false, lanes: true, rules: true });
     expect(back!.players).toHaveLength(22);
   });
 

@@ -47,6 +47,8 @@ import {
 import { type LibraryMove, MOVES } from "@/lib/library";
 import { type SportId, SPORTS, SPORT_IDS, dims, formationNames, sportOf } from "@/lib/sports";
 import { Presenter } from "./Presenter";
+import { Quiz } from "./Quiz";
+import { type QuizRef, quizHash, readQuiz } from "@/lib/quiz";
 import { PAD, Pitch } from "./Pitch";
 import { FormationGlyph } from "./FormationGlyph";
 import { Timeline } from "./Timeline";
@@ -121,6 +123,7 @@ export function TacticsBoard() {
   const [loaded, setLoaded] = useState(false);
   const [vertical, setVertical] = useState(false);
   const [presenting, setPresenting] = useState(false);
+  const [quiz, setQuiz] = useState<QuizRef | null>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [videoMenu, setVideoMenu] = useState(false);
 
@@ -142,8 +145,8 @@ export function TacticsBoard() {
   }, [board, step]);
 
   useEffect(() => {
-    overlayOpen.current = presenting || libraryOpen;
-  }, [presenting, libraryOpen]);
+    overlayOpen.current = presenting || libraryOpen || quiz !== null;
+  }, [presenting, libraryOpen, quiz]);
 
   // Put the cursor in the note's text box once the tap that made it is over.
   useEffect(() => {
@@ -291,7 +294,10 @@ export function TacticsBoard() {
       if (cancelled) return;
       if (next) {
         setBoard(next);
-        if (match && next.frames.length > 1) say(`This move has ${next.frames.length} steps. Press play to watch it.`);
+        const q = match ? readQuiz(window.location.hash) : null;
+        const ok = q && q.step >= 1 && q.step < next.frames.length && next.players.some((p) => p.id === q.player);
+        if (ok) setQuiz(q);
+        else if (match && next.frames.length > 1) say(`This move has ${next.frames.length} steps. Press play to watch it.`);
       }
       setLoaded(true);
     })();
@@ -657,6 +663,24 @@ export function TacticsBoard() {
     setSelected(null);
     setPresenting(true);
   }
+
+  async function copyQuiz(playerId: string) {
+    const code = await encodeBoard(board);
+    const url = `${window.location.origin}${window.location.pathname}${quizHash(code, { step, player: playerId })}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      say("Quiz link copied. Players drag themselves to the right spot, then check.");
+    } catch {
+      window.history.replaceState(null, "", quizHash(code, { step, player: playerId }));
+      say("Copying was blocked. The quiz link is in your address bar.");
+    }
+  }
+
+  const endQuiz = useCallback((at: number) => {
+    setQuiz(null);
+    setStep(at);
+    window.history.replaceState(null, "", window.location.hash.replace(/&q=[^&]*/, ""));
+  }, []);
 
   const endPresenting = useCallback((at: number) => {
     setPresenting(false);
@@ -1038,6 +1062,16 @@ export function TacticsBoard() {
                   />
                 </label>
               </div>
+              <div className="quiz-maker">
+                <p>
+                  {step === 0
+                    ? "Go to step 2 or later to quiz your players on this one."
+                    : `Quiz link: players see step ${step + 1} and drag ${selectedPlayer.name || `number ${selectedPlayer.num}`} to where they should be.`}
+                </p>
+                <button type="button" className="btn btn-line" onClick={() => copyQuiz(selectedPlayer.id)} disabled={step === 0}>
+                  Copy quiz link
+                </button>
+              </div>
             </div>
           )}
 
@@ -1155,6 +1189,7 @@ export function TacticsBoard() {
         </div>
       )}
 
+      {quiz && <Quiz board={board} quiz={quiz} vertical={vertical} onClose={endQuiz} />}
       {presenting && <Presenter board={board} startStep={step} vertical={vertical} onClose={endPresenting} />}
 
       <div className={`toast${toast ? " is-on" : ""}`} role="status" aria-live="polite">
