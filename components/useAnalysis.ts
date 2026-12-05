@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import type { Board, Frame, Team } from "@/lib/board";
+import { dims, sportOf } from "@/lib/sports";
 import {
   type Control,
   type Dot,
@@ -37,28 +38,33 @@ export function useAnalysis(board: Board, frame: Frame): Analysis {
         return at ? [{ id: p.id, team: p.team, x: at[0], y: at[1] }] : [];
       });
 
+    const sport = sportOf(board.sport);
+    const { W, H } = dims(sport);
+    const can = new Set(sport.overlays);
     const teams: Team[] = board.away.shown ? ["home", "away"] : ["home"];
     const poss = possession(dots, frame.ball);
     const two = board.away.shown;
 
-    const shapes = teams.map((t) => teamShape(t, dots)).filter((s): s is Shape => s !== null);
+    const shapes = can.has("shape")
+      ? teams.map((t) => teamShape(t, dots, W, sport.keeper)).filter((s): s is Shape => s !== null)
+      : [];
 
     // Offside line for the team on the ball; with no clear carrier, show both.
-    const attackers: Team[] = !two ? [] : poss?.carrier ? [poss.team] : ["home", "away"];
+    const attackers: Team[] = !two || !can.has("offside") ? [] : poss?.carrier ? [poss.team] : ["home", "away"];
     const offside = attackers.map((t) => offsideLine(t, dots, frame.ball)).filter((o): o is Offside => o !== null);
 
     const defending = poss ? dots.filter((d) => d.team !== poss.team) : [];
-    const shadows = two && poss ? coverShadows(defending, frame.ball) : [];
-    const lanes = poss?.carrier ? passingLanes(dots, poss.carrier) : [];
+    const shadows = two && poss && can.has("shadows") ? coverShadows(defending, frame.ball) : [];
+    const lanes = poss?.carrier && can.has("lanes") ? passingLanes(dots, poss.carrier) : [];
 
     return {
       dots,
-      control: two ? spaceControl(dots) : null,
+      control: two && can.has("control") ? spaceControl(dots, W, H) : null,
       shapes,
       offside,
       possession: poss,
       shadows,
       lanes,
     };
-  }, [board.players, board.away.shown, frame]);
+  }, [board.players, board.away.shown, board.sport, frame]);
 }

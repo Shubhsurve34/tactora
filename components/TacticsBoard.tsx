@@ -13,15 +13,12 @@ import {
   type XY,
   type Zone,
   type ZoneKind,
-  FORMATION_NAMES,
   MAX_LABEL,
   MAX_NOTE,
   MAX_STEPS,
-  PITCH_H,
-  PITCH_W,
   TEAM_COLORS,
   VIEWS,
-  VIEW_KEYS,
+  viewsFor,
   addStep,
   applyFormation,
   clampX,
@@ -48,6 +45,7 @@ import {
   timelineLength,
 } from "@/lib/export";
 import { type LibraryMove, MOVES } from "@/lib/library";
+import { type SportId, SPORTS, SPORT_IDS, dims, formationNames, sportOf } from "@/lib/sports";
 import { Presenter } from "./Presenter";
 import { PAD, Pitch } from "./Pitch";
 import { FormationGlyph } from "./FormationGlyph";
@@ -170,6 +168,11 @@ export function TacticsBoard() {
   }, [videoMenu]);
 
   const steps = board.frames.length;
+  const sport = sportOf(board.sport);
+  const { W: SW, H: SH } = dims(sport);
+  const views = viewsFor(sport);
+  const surfaceWord = sport.surface === "wood" || sport.surface === "court" ? "court" : sport.surface === "oval" ? "field" : "pitch";
+  const moves = MOVES.filter((m) => m.sport === sport.id);
   const playing = playT !== null;
   const frame = useMemo(
     () => (playT !== null ? frameAt(board, playT) : board.frames[Math.min(step, steps - 1)]),
@@ -446,7 +449,7 @@ export function TacticsBoard() {
       // Drop notes that were opened but never written.
       change((b) => ({
         ...b,
-        labels: [...b.labels.filter((l) => l.text.trim()), { id, step, x: clampX(at.x), y: clampY(at.y), text: "" }],
+        labels: [...b.labels.filter((l) => l.text.trim()), { id, step, x: clampX(at.x, sport), y: clampY(at.y, sport), text: "" }],
       }));
       setSelected(null);
       setSelectedLabel(id);
@@ -462,14 +465,14 @@ export function TacticsBoard() {
     const at = point(e);
 
     if (drag.kind === "draw") {
-      setDraftLine({ id: "draft", kind: drag.draw, step, x1: drag.x1, y1: drag.y1, x2: clampX(at.x), y2: clampY(at.y) });
+      setDraftLine({ id: "draft", kind: drag.draw, step, x1: drag.x1, y1: drag.y1, x2: clampX(at.x, sport), y2: clampY(at.y, sport) });
       return;
     }
     if (drag.kind === "zone") {
-      const x2 = Math.max(0, Math.min(PITCH_W, at.x));
-      const y2 = Math.max(0, Math.min(PITCH_H, at.y));
-      const x1 = Math.max(0, Math.min(PITCH_W, drag.x1));
-      const y1 = Math.max(0, Math.min(PITCH_H, drag.y1));
+      const x2 = Math.max(0, Math.min(SW, at.x));
+      const y2 = Math.max(0, Math.min(SH, at.y));
+      const x1 = Math.max(0, Math.min(SW, drag.x1));
+      const y1 = Math.max(0, Math.min(SH, drag.y1));
       setDraftZone({ id: "draft", kind: drag.zone, x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1) });
       return;
     }
@@ -483,7 +486,7 @@ export function TacticsBoard() {
       drag.moved = true;
       remember();
     }
-    const next: XY = [clampX(at.x - drag.dx), clampY(at.y - drag.dy)];
+    const next: XY = [clampX(at.x - drag.dx, sport), clampY(at.y - drag.dy, sport)];
     if (drag.kind === "label") {
       const id = drag.id;
       setBoard((b) => ({ ...b, labels: b.labels.map((l) => (l.id === id ? { ...l, x: next[0], y: next[1] } : l)) }));
@@ -566,8 +569,8 @@ export function TacticsBoard() {
     const scale = 18;
     // Follow the pitch as drawn: landscape, upright or a zoomed view.
     const box = svgRef.current?.viewBox.baseVal;
-    const vw = box?.width || (vertical ? PITCH_H : PITCH_W) + PAD * 2;
-    const vh = box?.height || (vertical ? PITCH_W : PITCH_H) + PAD * 2;
+    const vw = box?.width || (vertical ? SH : SW) + PAD * 2;
+    const vh = box?.height || (vertical ? SW : SH) + PAD * 2;
     // Even sizes keep video encoders happy.
     const even = (n: number) => n - (n % 2);
     return { w: even(Math.round(vw * scale)), h: even(Math.round(vh * scale)) };
@@ -675,16 +678,32 @@ export function TacticsBoard() {
   function setView(view: PitchView) {
     if (view === board.view) return;
     change((b) => ({ ...b, view }));
-    say(view === "full" ? "Full pitch." : `${VIEWS[view].name}. Your team attacks up the screen.`);
+    say(
+      view === "full"
+        ? `Full ${surfaceWord}.`
+        : `${view === "half" && surfaceWord === "court" ? "Half court" : VIEWS[view].name}. ${sport.id === "basketball" ? "The offense attacks up the screen." : "Your team attacks up the screen."}`,
+    );
   }
 
   function toggleOverlay(key: keyof Overlays) {
     setBoard((b) => ({ ...b, overlays: { ...b.overlays, [key]: !b.overlays[key] } }));
   }
 
+  function switchSport(id: SportId) {
+    if (id === board.sport) return;
+    stop();
+    change(defaultBoard(id));
+    setStep(0);
+    setSelected(null);
+    setSelectedLabel(null);
+    if (!sportOf(id).overlays.length) setTab("teams");
+    window.history.replaceState(null, "", window.location.pathname);
+    say(`${SPORTS[id].name} board ready. Press Ctrl+Z to get your last board back.`);
+  }
+
   function newBoard() {
     stop();
-    change(defaultBoard());
+    change(defaultBoard(board.sport));
     setStep(0);
     setSelected(null);
     setSelectedLabel(null);
@@ -705,6 +724,16 @@ export function TacticsBoard() {
   return (
     <div className="studio">
       <div className="studio-head">
+        <label className="sport-pick">
+          <span className="sr-only">Sport</span>
+          <select value={sport.id} onChange={(e) => switchSport(e.target.value as SportId)} disabled={busy}>
+            {SPORT_IDS.map((id) => (
+              <option key={id} value={id}>
+                {SPORTS[id].name}
+              </option>
+            ))}
+          </select>
+        </label>
         <input
           className="board-title"
           value={board.title}
@@ -864,14 +893,14 @@ export function TacticsBoard() {
                   {shownStep + 1}/{steps}
                 </span>
               </div>
-              {!busy && (
-                <div className="view-switch" role="group" aria-label="Pitch view">
-                  {VIEW_KEYS.map((v) => (
+              {!busy && views.length > 1 && (
+                <div className="view-switch" role="group" aria-label="View">
+                  {views.map((v) => (
                     <button
                       key={v}
                       type="button"
                       aria-pressed={board.view === v}
-                      title={VIEWS[v].name}
+                      title={v === "half" && surfaceWord === "court" ? "Half court" : VIEWS[v].name}
                       onClick={() => setView(v)}
                     >
                       {VIEWS[v].short}
@@ -1012,16 +1041,16 @@ export function TacticsBoard() {
             </div>
           )}
 
-          <div className="panel-tabs" role="tablist" aria-label="Panel">
+          <div className={`panel-tabs${sport.overlays.length ? "" : " is-single"}`} role="tablist" aria-label="Panel">
             <button type="button" role="tab" aria-selected={tab === "teams"} onClick={() => setTab("teams")}>
               <TeamsIcon size={18} />
               Teams
             </button>
-            <button type="button" role="tab" aria-selected={tab === "analysis"} onClick={() => setTab("analysis")}>
+            {sport.overlays.length > 0 && <button type="button" role="tab" aria-selected={tab === "analysis"} onClick={() => setTab("analysis")}>
               <AnalysisIcon size={18} />
               Analysis
               {Object.values(board.overlays).some(Boolean) && <span className="tab-dot" aria-label="Overlays on" />}
-            </button>
+            </button>}
           </div>
 
           {tab === "teams" &&
@@ -1048,8 +1077,8 @@ export function TacticsBoard() {
                       </label>
                     )}
                   </div>
-                  <div className="formations" role="group" aria-label={`${t.name} formation`}>
-                    {FORMATION_NAMES.map((f) => (
+                  <div className={`formations${sport.place === "absolute" && formationNames(sport, team).length < 3 ? " formations-few" : ""}`} role="group" aria-label={`${t.name} set-up`}>
+                    {formationNames(sport, team).map((f) => (
                       <button
                         key={f}
                         type="button"
@@ -1060,7 +1089,7 @@ export function TacticsBoard() {
                         data-formation={f}
                         onClick={pickFormation}
                       >
-                        <FormationGlyph formation={f} color={t.color} />
+                        <FormationGlyph formation={f} color={t.color} sport={sport} team={team} />
                         <span>{f}</span>
                       </button>
                     ))}
@@ -1084,7 +1113,7 @@ export function TacticsBoard() {
               );
             })}
 
-          {tab === "analysis" && <AnalysisPanel board={board} analysis={analysis} onToggle={toggleOverlay} />}
+          {tab === "analysis" && sport.overlays.length > 0 && <AnalysisPanel board={board} analysis={analysis} onToggle={toggleOverlay} />}
 
           <p className="saved-note">Saved on this device as you go.</p>
         </aside>
@@ -1107,7 +1136,10 @@ export function TacticsBoard() {
               </button>
             </div>
             <div className="moves">
-              {MOVES.map((m) => (
+              {moves.length === 0 && (
+                <p className="moves-empty">Ready-made {sport.name.toLowerCase()} moves are coming soon. Switch to Football to try the library, or build your own and share it.</p>
+              )}
+              {moves.map((m) => (
                 <button key={m.id} type="button" className="move-card" onClick={() => openMove(m)}>
                   <span className="move-meta">
                     {m.shapes} · {m.steps} steps

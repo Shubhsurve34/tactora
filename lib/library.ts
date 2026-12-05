@@ -19,6 +19,7 @@ import {
   defaultBoard,
   teamInFormation,
 } from "./board";
+import { type SportId, sportOf } from "./sports";
 
 type Line = [number, number, number, number];
 
@@ -33,6 +34,8 @@ type Scene = {
 
 type Recipe = {
   title: string;
+  /** Sport of the move (football if left out). Positions are in metres. */
+  sport?: SportId;
   home: string;
   away: string;
   /** Push a whole team up (+) or back (−) the pitch before the move starts; keepers move a third as far. */
@@ -52,13 +55,20 @@ export type LibraryMove = {
   blurb: string;
   shapes: string;
   steps: number;
+  sport: SportId;
   board: () => Board;
 };
 
 function build(r: Recipe): Board {
-  const base = defaultBoard();
-  const home = teamInFormation("home", r.home);
-  const away = teamInFormation("away", r.away);
+  const sport = sportOf(r.sport);
+  // Recipes are written in metres; boards are in units.
+  const u = (v: number) => Math.round((v / sport.m) * 100) / 100;
+  const at = ([x, y]: XY): XY => [u(x), u(y)];
+  const atAll = (o: Record<string, XY> = {}) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, at(v)]));
+  const line = ([x1, y1, x2, y2]: Line): Line => [u(x1), u(y1), u(x2), u(y2)];
+  const base = defaultBoard(sport.id);
+  const home = teamInFormation("home", r.home, sport);
+  const away = teamInFormation("away", r.away, sport);
   const pos: Record<string, XY> = { ...home.pos, ...away.pos };
   for (const [id, [x, y]] of Object.entries(pos)) {
     const dx = (id[0] === "h" ? r.shift?.home : r.shift?.away) ?? 0;
@@ -66,20 +76,20 @@ function build(r: Recipe): Board {
     const move = id[0] === "h" ? dx : -dx;
     pos[id] = [x + (keeper ? move / 3 : move), y];
   }
-  Object.assign(pos, r.start ?? {});
+  Object.assign(pos, atAll(r.start));
 
   const frames: Frame[] = [];
   const drawings: Drawing[] = [];
   let current = pos;
   r.scenes.forEach((s, step) => {
-    current = { ...current, ...(s.pos ?? {}) };
-    frames.push({ pos: current, ball: s.ball, note: s.note });
-    (s.runs ?? []).forEach(([x1, y1, x2, y2], i) => drawings.push({ id: `r${step}-${i}`, kind: "run", step, x1, y1, x2, y2 }));
-    (s.passes ?? []).forEach(([x1, y1, x2, y2], i) => drawings.push({ id: `p${step}-${i}`, kind: "pass", step, x1, y1, x2, y2 }));
+    current = { ...current, ...atAll(s.pos) };
+    frames.push({ pos: current, ball: at(s.ball), note: s.note });
+    (s.runs ?? []).map(line).forEach(([x1, y1, x2, y2], i) => drawings.push({ id: `r${step}-${i}`, kind: "run", step, x1, y1, x2, y2 }));
+    (s.passes ?? []).map(line).forEach(([x1, y1, x2, y2], i) => drawings.push({ id: `p${step}-${i}`, kind: "pass", step, x1, y1, x2, y2 }));
   });
 
   const marks: Mark[] = (r.marks ?? []).map(([from, to], i) => ({ id: `m${i}`, from, to }));
-  const zones: Zone[] = (r.zones ?? []).map((z, i) => ({ ...z, id: `z${i}` }));
+  const zones: Zone[] = (r.zones ?? []).map((z, i) => ({ ...z, x: u(z.x), y: u(z.y), w: u(z.w), h: u(z.h), id: `z${i}` }));
 
   return {
     ...base,
@@ -87,6 +97,7 @@ function build(r: Recipe): Board {
     home: { ...base.home, formation: r.home },
     away: { ...base.away, formation: r.away, shown: true },
     players: [...home.players, ...away.players],
+    sport: sport.id,
     frames,
     drawings,
     zones,
@@ -298,6 +309,49 @@ const RECIPES: { id: string; blurb: string; recipe: Recipe }[] = [
       ],
     },
   },
+  {
+    id: "pick-and-roll",
+    blurb: "The big screens the ball handler's man, then rolls to the rim while two defenders chase the ball.",
+    recipe: {
+      title: "Pick and roll",
+      sport: "basketball",
+      home: "4-out 1-in",
+      away: "Man-to-man",
+      start: {
+        a0: [18.8, 7.5],
+        a1: [21.4, 3.4],
+        a2: [21.4, 11.6],
+        a3: [25.9, 12.6],
+        a4: [24.6, 6.1],
+      },
+      scenes: [
+        {
+          note: "The point guard brings it up. The big comes out to set a screen at the top.",
+          ball: [17.2, 7.5],
+          pos: { h4: [18.7, 6.2], a4: [20.2, 5.9] },
+          runs: [[25.6, 5.3, 18.9, 6.1]],
+        },
+        {
+          note: "Drive hard off the screen. Now two defenders are guarding the ball.",
+          ball: [20.6, 9.7],
+          pos: { h0: [20.6, 9.7], a0: [19.4, 8.6], a4: [21.4, 8.5] },
+          runs: [[17.5, 7.5, 20.5, 9.6]],
+        },
+        {
+          note: "The big rolls to the rim behind the defence. The corner stays wide.",
+          ball: [21.2, 10.3],
+          pos: { h0: [21.2, 10.3], h4: [24.9, 7.1], a4: [22.2, 9.4], a3: [25.2, 11.3] },
+          runs: [[18.7, 6.2, 24.8, 7.1]],
+        },
+        {
+          note: "Bounce pass to the roller for a lay-up. If the corner defender helps, kick it out for three.",
+          ball: [24.9, 7.1],
+          pos: { a3: [25, 9.2] },
+          passes: [[21.2, 10.3, 24.8, 7.2]],
+        },
+      ],
+    },
+  },
 ];
 
 export const MOVES: LibraryMove[] = RECIPES.map(({ id, blurb, recipe }) => ({
@@ -306,5 +360,6 @@ export const MOVES: LibraryMove[] = RECIPES.map(({ id, blurb, recipe }) => ({
   blurb,
   shapes: `${recipe.home} vs ${recipe.away}`,
   steps: recipe.scenes.length,
+  sport: recipe.sport ?? "football",
   board: () => build(recipe),
 }));

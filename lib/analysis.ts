@@ -11,7 +11,7 @@ export type Dot = { id: string; team: Team; x: number; y: number };
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Distance from a team's own goal line (home defends x = 0, away x = 105). */
-export const depthOf = (team: Team, x: number) => (team === "home" ? x : PITCH_W - x);
+export const depthOf = (team: Team, x: number, W = PITCH_W) => (team === "home" ? x : W - x);
 
 function polygonArea(points: XY[]): number {
   let sum = 0;
@@ -33,15 +33,15 @@ export type Control = { cells: ControlCell[]; share: Record<Team, number>; final
  * pitch. Share is the percentage of the pitch each team controls;
  * finalThird is the share of the attacking third each team owns.
  */
-export function spaceControl(dots: Dot[]): Control | null {
+export function spaceControl(dots: Dot[], W = PITCH_W, H = PITCH_H): Control | null {
   const both = new Set(dots.map((d) => d.team));
   if (dots.length < 3 || both.size < 2) return null;
 
-  const voronoi = Delaunay.from(dots, (d) => d.x, (d) => d.y).voronoi([0, 0, PITCH_W, PITCH_H]);
+  const voronoi = Delaunay.from(dots, (d) => d.x, (d) => d.y).voronoi([0, 0, W, H]);
   const cells: ControlCell[] = [];
   const area = { home: 0, away: 0 };
   const third = { home: 0, away: 0 };
-  const thirdW = PITCH_W / 3;
+  const thirdW = W / 3;
 
   dots.forEach((d, i) => {
     const poly = voronoi.cellPolygon(i);
@@ -50,12 +50,12 @@ export function spaceControl(dots: Dot[]): Control | null {
     cells.push({ id: d.id, team: d.team, points });
     area[d.team] += polygonArea(points);
     // Area of this cell inside the third the team attacks.
-    const clipped = clipX(points, d.team === "home" ? PITCH_W - thirdW : 0, d.team === "home" ? PITCH_W : thirdW);
+    const clipped = clipX(points, d.team === "home" ? W - thirdW : 0, d.team === "home" ? W : thirdW);
     if (clipped.length >= 3) third[d.team] += polygonArea(clipped);
   });
 
-  const total = PITCH_W * PITCH_H;
-  const thirdArea = thirdW * PITCH_H;
+  const total = W * H;
+  const thirdArea = thirdW * H;
   return {
     cells,
     share: { home: (area.home / total) * 100, away: (area.away / total) * 100 },
@@ -126,8 +126,8 @@ export type Shape = {
  * Splits outfield players into lines at the biggest gaps in depth, the way
  * an analyst reads a block: back line, midfield line, front line.
  */
-export function teamShape(team: Team, dots: Dot[]): Shape | null {
-  const outfield = dots.filter((d) => d.team === team && !isKeeper(d.id));
+export function teamShape(team: Team, dots: Dot[], W = PITCH_W, keepers = true): Shape | null {
+  const outfield = dots.filter((d) => d.team === team && !(keepers && isKeeper(d.id)));
   if (outfield.length < 3) return null;
 
   const xs = outfield.map((d) => d.x);
@@ -135,7 +135,7 @@ export function teamShape(team: Team, dots: Dot[]): Shape | null {
   const hull = convexHull(outfield.map((d) => [d.x, d.y] as XY));
 
   const sorted = outfield
-    .map((d) => ({ d, depth: depthOf(team, d.x) }))
+    .map((d) => ({ d, depth: depthOf(team, d.x, W) }))
     .sort((a, b) => a.depth - b.depth);
 
   const lineCount = Math.min(3, sorted.length);
@@ -158,7 +158,7 @@ export function teamShape(team: Team, dots: Dot[]): Shape | null {
     const depth = g.reduce((s, p) => s + p.depth, 0) / g.length;
     return {
       depth,
-      x: team === "home" ? depth : PITCH_W - depth,
+      x: team === "home" ? depth : W - depth,
       minY: Math.min(...g.map((p) => p.d.y)),
       maxY: Math.max(...g.map((p) => p.d.y)),
       ids: g.map((p) => p.d.id),

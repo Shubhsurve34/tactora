@@ -2,7 +2,9 @@
 
 import type { RefObject } from "react";
 import type { Board, Drawing, Frame, XY, Zone } from "@/lib/board";
-import { PITCH_H, PITCH_W, VIEWS } from "@/lib/board";
+import { viewStart } from "@/lib/board";
+import { dims, sportOf } from "@/lib/sports";
+import { BallGlyph, Markings, SurfaceBg, SurfaceDefs } from "./Surface";
 import { cometPath, curvePath, darken, lighten, passStroke, runStroke, textOn } from "@/lib/strokes";
 import type { Analysis } from "./useAnalysis";
 
@@ -39,7 +41,6 @@ const BODY = "'Hanken Grotesk', Arial, Helvetica, sans-serif";
 const OFFSIDE = "#ffd60a";
 const RUN = "#ffffff";
 const PASS = "#d9ff5c";
-const LINE = "rgba(255,255,255,0.88)";
 
 export function Pitch({
   board,
@@ -67,11 +68,13 @@ export function Pitch({
   const { overlays } = board;
   // Zoomed views always show home attacking up the screen; the full pitch
   // is landscape, or upright (attacking down) on narrow screens.
-  const zoomed = board.view !== "full";
+  const sport = sportOf(board.sport);
+  const { W: PITCH_W, H: PITCH_H } = dims(sport);
+  const x0 = viewStart(sport, board.view) ?? 0;
+  const zoomed = board.view !== "full" && x0 > 0;
   const orient = zoomed ? "up" : vertical ? "down" : "flat";
   const down = orient === "down";
   const upright = orient === "down" ? " rotate(-90)" : orient === "up" ? " rotate(90)" : "";
-  const x0 = VIEWS[board.view].x0;
 
   const visible = board.players.filter((p) => p.team === "home" || board.away.shown);
   const teamKey = (id: string) => (id[0] === "h" ? "home" : "away");
@@ -123,6 +126,8 @@ export function Pitch({
         <pattern id="net" width="0.6" height="0.6" patternUnits="userSpaceOnUse">
           <path d="M0 0 L0.6 0.6 M0.6 0 L0 0.6" stroke="rgba(255,255,255,0.45)" strokeWidth="0.06" />
         </pattern>
+
+        <SurfaceDefs />
 
         {/* Kits: lit from the top left like a broadcast graphic */}
         {(["home", "away"] as const).map((t) => (
@@ -184,12 +189,7 @@ export function Pitch({
         }>
         {/* Turf. Tagged so video export can render it once and reuse it. */}
         <g data-bg>
-          <rect x={-PAD} y={-PAD} width={W} height={H} fill="url(#turf)" />
-          {Array.from({ length: 14 }, (_, i) => (
-            <rect key={i} x={-PAD + (W / 14) * i} y={-PAD} width={W / 14} height={H} fill={i % 2 ? "#ffffff" : "#000000"} opacity={i % 2 ? 0.045 : 0.035} />
-          ))}
-          <rect x={-PAD} y={-PAD} width={W} height={H} filter="url(#grain)" opacity={0.7} />
-          <rect x={-PAD} y={-PAD} width={W} height={H} fill="url(#flood)" />
+          <SurfaceBg sport={sport} W={PITCH_W} H={PITCH_H} pad={PAD} />
         </g>
 
         {/* Space control: soft-edged, like a heat map */}
@@ -250,42 +250,7 @@ export function Pitch({
         })}
 
         {/* Markings */}
-        <g fill="none" stroke={LINE} strokeWidth={0.24} pointerEvents="none">
-          <rect x={0} y={0} width={PITCH_W} height={PITCH_H} />
-          <line x1={PITCH_W / 2} y1={0} x2={PITCH_W / 2} y2={PITCH_H} />
-          <circle cx={PITCH_W / 2} cy={PITCH_H / 2} r={9.15} />
-          {[0, 1].map((side) => {
-            const box = (depth: number, width: number) => (
-              <rect x={side ? PITCH_W - depth : 0} y={(PITCH_H - width) / 2} width={depth} height={width} />
-            );
-            const arcX = side ? PITCH_W - 16.5 : 16.5;
-            const dy = Math.sqrt(9.15 ** 2 - 5.5 ** 2);
-            const cx = side ? PITCH_W : 0;
-            return (
-              <g key={side}>
-                {box(16.5, 40.32)}
-                {box(5.5, 18.32)}
-                <path d={`M ${arcX} ${PITCH_H / 2 - dy} A 9.15 9.15 0 0 ${side ? 0 : 1} ${arcX} ${PITCH_H / 2 + dy}`} />
-                <path d={`M ${cx} 1 A 1 1 0 0 ${side ? 1 : 0} ${side ? cx - 1 : 1} 0`} />
-                <path d={`M ${side ? cx - 1 : 1} ${PITCH_H} A 1 1 0 0 ${side ? 1 : 0} ${cx} ${PITCH_H - 1}`} />
-                <rect
-                  x={side ? PITCH_W : -1.8}
-                  y={(PITCH_H - 7.32) / 2}
-                  width={1.8}
-                  height={7.32}
-                  fill="url(#net)"
-                  stroke="rgba(255,255,255,0.95)"
-                  strokeWidth={0.22}
-                />
-              </g>
-            );
-          })}
-        </g>
-        <g fill={LINE} pointerEvents="none">
-          <circle cx={PITCH_W / 2} cy={PITCH_H / 2} r={0.32} />
-          <circle cx={11} cy={PITCH_H / 2} r={0.28} />
-          <circle cx={PITCH_W - 11} cy={PITCH_H / 2} r={0.28} />
-        </g>
+        <Markings sport={sport} />
 
         {/* Team shape */}
         {overlays.shape &&
@@ -318,7 +283,7 @@ export function Pitch({
                     <g transform={`translate(${x} ${y})${upright}`}>
                       <rect x={-3} y={-1.3} width={6} height={2.6} rx={1.3} fill="rgba(12,24,17,0.88)" />
                       <text textAnchor="middle" dominantBaseline="central" fontSize={1.7} fontWeight={800} fontFamily={DISPLAY} fontStretch="75%" fill="#ffffff">
-                        {Math.round(g)}m
+                        {Math.round(g * sport.m)}m
                       </text>
                     </g>
                   </g>
@@ -524,9 +489,7 @@ export function Pitch({
         <g className="ball" transform={`translate(${frame.ball[0]} ${frame.ball[1]})`} onPointerDown={onBallDown}>
           <circle r={1.9} fill="transparent" />
           <ellipse cx={0.35} cy={0.7} rx={0.95} ry={0.55} fill="rgba(2,18,8,0.4)" filter="url(#soft)" />
-          <circle r={0.92} fill="url(#ball)" stroke="#2b302d" strokeWidth={0.08} />
-          <path d="M0 -0.38 L0.36 -0.12 L0.22 0.31 L-0.22 0.31 L-0.36 -0.12 Z" fill="#1d2320" />
-          <path d="M0 -0.38 L0 -0.86 M0.36 -0.12 L0.82 -0.27 M0.22 0.31 L0.5 0.7 M-0.22 0.31 L-0.5 0.7 M-0.36 -0.12 L-0.82 -0.27" stroke="#1d2320" strokeWidth={0.09} />
+          <BallGlyph sport={sport} />
         </g>
       </g>
     </svg>

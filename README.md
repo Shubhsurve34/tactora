@@ -1,6 +1,6 @@
 # Tactora
 
-A football tactics board that does more than arrows. Build a move step by step and play it back, read the shape of both teams in metres, and see who owns the space, all live as you drag players.
+A tactics board for football, futsal, 7-a-side, cricket and basketball that does more than arrows. Build a move step by step and play it back, read the shape of both teams in metres, and see who owns the space, all live as you drag players.
 
 A [ShubhTechIN](https://shubham-portfolio-mu-puce.vercel.app) project, built with Next.js, React and SVG. Live at https://tactora-gray.vercel.app
 
