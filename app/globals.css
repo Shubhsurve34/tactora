@@ -2002,7 +2002,8 @@ a.btn-line:hover {
   color: var(--ink-soft);
 }
 
-.feat-keys kbd {
+.feat-keys kbd,
+.keys-row kbd {
   padding: 3px 8px;
   background: var(--ink);
   color: var(--slip);
@@ -2970,4 +2971,283 @@ a.btn-line:hover {
 .quiz-maker p {
   margin: 0;
   color: var(--ink-faint);
+}
+
+/* Home: sections, flip cards and sport tiles ------------------------------ */
+
+.home-section {
+  padding: 28px 0 40px;
+}
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-bottom: 20px;
+}
+.section-head h2 {
+  font-family: var(--font-display);
+  font-weight: 850;
+  font-stretch: 64%;
+  font-size: clamp(34px, 4.4vw, 54px);
+  line-height: 0.95;
+}
+.section-head p {
+  color: var(--ink-soft);
+  font-size: 15.5px;
+}
+.section-head a {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.flips {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+.flip {
+  display: block;
+  width: 100%;
+  height: 250px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  perspective: 1100px;
+}
+.flip-inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.6s var(--ease);
+}
+.flip.is-flipped .flip-inner {
+  transform: rotateY(180deg);
+}
+@media (hover: hover) {
+  .flip:hover .flip-inner {
+    transform: rotateY(180deg);
+  }
+}
+.flip:focus-visible {
+  outline: 3px solid var(--turf);
+  outline-offset: 4px;
+  border-radius: var(--r-lg);
+}
+.flip-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px;
+  border-radius: var(--r-lg);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow: 0 18px 40px -24px rgba(22, 32, 27, 0.35);
+}
+.flip-front {
+  background: var(--slip);
+}
+.flips li:nth-child(4n + 1) .flip-front {
+  color: var(--slip);
+  background-color: var(--ink);
+  background-image: radial-gradient(circle at 100% 0%, rgba(200, 245, 60, 0.22), transparent 50%);
+}
+.flips li:nth-child(4n + 1) .flip-line {
+  color: var(--rule);
+}
+.flip-back {
+  transform: rotateY(180deg);
+  color: var(--ink);
+  background: var(--lime);
+}
+.flip-icon {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  background: var(--lime);
+  color: var(--ink);
+}
+.flip-title {
+  font-family: var(--font-display);
+  font-weight: 850;
+  font-stretch: 68%;
+  font-size: 27px;
+  line-height: 1;
+}
+.flip-line {
+  font-size: 15.5px;
+  color: var(--ink-soft);
+}
+.flip-hint {
+  margin-top: auto;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+.flip-points {
+  display: grid;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.flip-points span {
+  position: relative;
+  padding-left: 20px;
+}
+.flip-points span::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.45em;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .flip-inner {
+    transition: none;
+  }
+}
+
+.tiles {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 210px;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  color: #fff;
+  text-decoration: none;
+  background: var(--ink);
+  box-shadow: var(--lift-strong);
+  transition: transform 0.25s var(--ease), box-shadow 0.25s;
+  isolation: isolate;
+}
+.tile:hover,
+.tile:focus-visible {
+  transform: translateY(-4px);
+}
+.tile:focus-visible {
+  outline: 3px solid var(--turf);
+  outline-offset: 3px;
+}
+.tile-surface {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+  transition: transform 0.5s var(--ease);
+}
+.tile:hover .tile-surface {
+  transform: scale(1.05);
+}
+.tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(8, 18, 12, 0) 20%, rgba(8, 18, 12, 0.82) 100%);
+}
+.tile-text {
+  display: grid;
+  gap: 4px;
+  padding: 20px 22px;
+}
+.tile-name {
+  font-family: var(--font-display);
+  font-weight: 850;
+  font-stretch: 64%;
+  font-size: 36px;
+  line-height: 0.95;
+}
+.tile-blurb {
+  font-size: 15px;
+  font-weight: 600;
+}
+.tile-facts {
+  font-size: 13px;
+  opacity: 0.75;
+}
+.tile-go {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 750;
+}
+.tile-soon {
+  justify-content: center;
+  color: var(--ink);
+  background: transparent;
+  box-shadow: none;
+  border: 2px dashed var(--rule);
+}
+.tile-soon::after {
+  display: none;
+}
+.tile-soon .tile-name {
+  font-size: 28px;
+}
+.tile-soon:hover {
+  transform: none;
+}
+
+.board-page {
+  padding-top: 24px;
+}
+.keys-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+  margin: 28px auto 40px;
+  padding: 22px 24px;
+  border-radius: var(--r-lg);
+  background: var(--paper-deep);
+}
+.keys-row h2 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 70%;
+  font-size: 23px;
+}
+.keys-row ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  list-style: none;
+}
+.keys-row li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
 }

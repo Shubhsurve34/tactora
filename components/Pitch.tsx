@@ -125,24 +125,6 @@ export function Pitch({
       onPointerCancel={onUp}
     >
       <defs>
-        {/* Grass: mown stripes, fine texture and floodlight falloff */}
-        <linearGradient id="turf" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#2b9159" />
-          <stop offset="1" stopColor="#21804b" />
-        </linearGradient>
-        <radialGradient id="flood" cx="50%" cy="46%" r="70%">
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0.10" />
-          <stop offset="0.55" stopColor="#ffffff" stopOpacity="0" />
-          <stop offset="1" stopColor="#03160c" stopOpacity="0.42" />
-        </radialGradient>
-        <filter id="grain" x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="7" result="n" />
-          <feColorMatrix in="n" values="0 0 0 0 0.05  0 0 0 0 0.25  0 0 0 0 0.12  0 0 0 0.55 -0.12" />
-        </filter>
-        <pattern id="net" width="0.6" height="0.6" patternUnits="userSpaceOnUse">
-          <path d="M0 0 L0.6 0.6 M0.6 0 L0 0.6" stroke="rgba(255,255,255,0.45)" strokeWidth="0.06" />
-        </pattern>
-
         <SurfaceDefs />
 
         {/* Kits: lit from the top left like a broadcast graphic */}

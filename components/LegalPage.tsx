@@ -19,7 +19,7 @@ export function LegalPage({ title, intro, children }: { title: string; intro?: s
             Tactora
           </Link>
           <div className="top-end">
-            <Link className="btn btn-accent" href="/#board">
+            <Link className="btn btn-accent" href="/board">
               Open the board
             </Link>
           </div>
