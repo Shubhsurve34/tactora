@@ -3,7 +3,7 @@ import "@fontsource-variable/anybody/standard.css";
 import "@fontsource/hanken-grotesk/400.css";
 import "@fontsource/hanken-grotesk/600.css";
 import "@fontsource/hanken-grotesk/700.css";
-import Script from "next/script";
+import { Analytics } from "@vercel/analytics/next";
 import { ServiceWorker } from "@/components/AppShell";
 import "./globals.css";
 
@@ -47,11 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {children}
         <ServiceWorker />
-        {/* Vercel Web Analytics: counts visits, no cookies. Only runs on Vercel deployments. */}
-        <Script id="va-init" strategy="afterInteractive">
-          {"window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };"}
-        </Script>
-        <Script src="/_vercel/insights/script.js" strategy="afterInteractive" />
+        <Analytics />
       </body>
     </html>
   );
