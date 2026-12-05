@@ -80,10 +80,10 @@ export function drawCaption(ctx: CanvasRenderingContext2D, width: number, height
   const brand = "Tactora";
   const bw = ctx.measureText(brand).width + size * 1.1;
   const bh = size * 1.7;
-  ctx.fillStyle = "#c8f53c";
+  ctx.fillStyle = "#ffc531";
   roundRect(ctx, pad, mid - bh / 2, bw, bh, bh / 2);
   ctx.fill();
-  ctx.fillStyle = "#16201b";
+  ctx.fillStyle = "#111a35";
   ctx.textAlign = "center";
   ctx.fillText(brand, pad + bw / 2, mid + 1);
 
@@ -132,7 +132,7 @@ export function drawNote(ctx: CanvasRenderingContext2D, width: number, height: n
   ctx.fillStyle = "rgba(9,22,14,0.86)";
   roundRect(ctx, x, y, boxW, boxH, size * 0.5);
   ctx.fill();
-  ctx.fillStyle = "#ef6a1a";
+  ctx.fillStyle = "#2547e0";
   roundRect(ctx, x, y, size * 0.32, boxH, size * 0.16);
   ctx.fill();
   ctx.fillStyle = "#ffffff";
@@ -187,10 +187,10 @@ function paintReel(
   ctx.textBaseline = "middle";
   ctx.font = "800 34px Arial, Helvetica, sans-serif";
   const bw = ctx.measureText("Tactora").width + 40;
-  ctx.fillStyle = "#c8f53c";
+  ctx.fillStyle = "#ffc531";
   roundRect(ctx, 60, 70, bw, 58, 29);
   ctx.fill();
-  ctx.fillStyle = "#16201b";
+  ctx.fillStyle = "#111a35";
   ctx.textAlign = "center";
   ctx.fillText("Tactora", 60 + bw / 2, 100);
   ctx.textAlign = "right";
@@ -217,7 +217,7 @@ function paintReel(
   for (let i = 0; i < steps; i++) {
     ctx.beginPath();
     ctx.arc(startX + i * gap, dotsY, i === step ? 11 : 7, 0, Math.PI * 2);
-    ctx.fillStyle = i === step ? "#ef6a1a" : i < step ? "#ffffff" : "rgba(255,255,255,0.28)";
+    ctx.fillStyle = i === step ? "#2547e0" : i < step ? "#ffffff" : "rgba(255,255,255,0.28)";
     ctx.fill();
   }
 

@@ -513,7 +513,7 @@ export function Pitch({
                 <g filter="url(#lift)">
                   <rect x={-w / 2} y={-1.55} width={w} height={3.1} rx={0.9} fill="rgba(9,22,14,0.86)" />
                 </g>
-                <rect x={-w / 2} y={-1.55} width={0.55} height={3.1} rx={0.27} fill="#ef6a1a" />
+                <rect x={-w / 2} y={-1.55} width={0.55} height={3.1} rx={0.27} fill="#2547e0" />
                 {editing && (
                   <rect data-ui x={-w / 2 - 0.4} y={-1.95} width={w + 0.8} height={3.9} rx={1.2} fill="none" stroke={PASS} strokeWidth={0.26} />
                 )}

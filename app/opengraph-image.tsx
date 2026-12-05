@@ -49,7 +49,7 @@ export default async function Image() {
                 justifyContent: "center",
               }}
             >
-              <div style={{ width: 14, height: 14, borderRadius: 7, background: "#c8f53c" }} />
+              <div style={{ width: 14, height: 14, borderRadius: 7, background: "#ffc531" }} />
             </div>
             Tactora
           </div>
@@ -66,7 +66,7 @@ export default async function Image() {
               fontSize: 22,
               padding: "10px 20px",
               borderRadius: 999,
-              background: "#ef6a1a",
+              background: "#2547e0",
               alignSelf: "flex-start",
             }}
           >
