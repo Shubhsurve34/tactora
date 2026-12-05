@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Tactora | Football tactics board",
     short_name: "Tactora",
     description: "Build football, futsal, cricket and basketball moves step by step and play them back. Works offline.",
-    start_url: "/",
+    start_url: "/board",
     scope: "/",
     display: "standalone",
     orientation: "any",

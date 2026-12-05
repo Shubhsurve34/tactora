@@ -13,7 +13,7 @@ export default function NotFound() {
         <h1>Offside. This page doesn&rsquo;t exist.</h1>
         <p>The link may be old or mistyped. The board is one click away.</p>
         <Link className="btn btn-accent btn-lg" href="/">
-          Back to the board
+          Back to Tactora
         </Link>
       </main>
       <SiteFooter />

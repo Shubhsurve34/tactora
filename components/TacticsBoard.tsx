@@ -284,12 +284,16 @@ export function TacticsBoard() {
         next = await decodeBoard(match[1]);
         if (!next && !cancelled) say("That link couldn't be opened, so here's a fresh board.");
       } else {
+        // /board?sport=cricket opens that sport: its last board, or a fresh one.
+        const wanted = new URLSearchParams(window.location.search).get("sport");
+        const sportId = wanted && (SPORT_IDS as string[]).includes(wanted) ? (wanted as SportId) : null;
         try {
-          const saved = window.localStorage.getItem(STORAGE_KEY);
+          const saved = window.localStorage.getItem(sportId ? `${STORAGE_KEY}:${sportId}` : STORAGE_KEY);
           if (saved) next = await decodeBoard(saved);
         } catch {
           // storage blocked: start fresh
         }
+        if (sportId && next?.sport !== sportId) next = defaultBoard(sportId);
       }
       if (cancelled) return;
       if (next) {
@@ -310,7 +314,9 @@ export function TacticsBoard() {
     if (!loaded) return;
     const id = window.setTimeout(async () => {
       try {
-        window.localStorage.setItem(STORAGE_KEY, await encodeBoard(board));
+        const code = await encodeBoard(board);
+        window.localStorage.setItem(STORAGE_KEY, code);
+        window.localStorage.setItem(`${STORAGE_KEY}:${board.sport}`, code);
       } catch {
         // private mode or full storage
       }
@@ -721,7 +727,7 @@ export function TacticsBoard() {
     setSelected(null);
     setSelectedLabel(null);
     if (!sportOf(id).overlays.length) setTab("teams");
-    window.history.replaceState(null, "", window.location.pathname);
+    window.history.replaceState(null, "", `${window.location.pathname}?sport=${id}`);
     say(`${SPORTS[id].name} board ready. Press Ctrl+Z to get your last board back.`);
   }
 

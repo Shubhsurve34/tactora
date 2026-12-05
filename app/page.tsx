@@ -1,24 +1,14 @@
 import Link from "next/link";
-import { InstallButton } from "@/components/AppShell";
+import { FeatureCards } from "@/components/FeatureCards";
+import { LegacyLink } from "@/components/LegacyLink";
 import { SiteFooter } from "@/components/LegalPage";
-import { TacticsBoard } from "@/components/TacticsBoard";
-
-const TICKER = ["Build-up", "4-3-3", "High press", "4-4-2", "Overload the wing", "3-5-2", "Counter", "4-2-3-1"];
-
-const KEYS: [string, string][] = [
-  ["V", "Move"],
-  ["R", "Run"],
-  ["P", "Pass"],
-  ["Z", "Press zone"],
-  ["S", "Space zone"],
-  ["M", "Mark"],
-  ["Space", "Play"],
-  ["N", "New step"],
-];
+import { SiteHeader } from "@/components/SiteHeader";
+import { SportTiles } from "@/components/SportTiles";
 
 export default function Home() {
   return (
     <>
+      <LegacyLink />
       <div className="bg" aria-hidden="true">
         <span className="bg-glow bg-glow-a" />
         <span className="bg-glow bg-glow-b" />
@@ -29,34 +19,7 @@ export default function Home() {
         </svg>
       </div>
 
-      <header className="top">
-        <div className="top-inner">
-          <Link href="/" className="brand" aria-label="Tactora home">
-            <span className="brand-mark" aria-hidden="true">
-              <span />
-            </span>
-            Tactora
-          </Link>
-          <nav className="top-nav" aria-label="Main">
-            <a href="#board">Board</a>
-            <a href="#features">Features</a>
-            <a href="#keys">Shortcuts</a>
-          </nav>
-          <div className="top-end">
-            <p className="top-by">
-              A{" "}
-              <a href="https://shubham-portfolio-mu-puce.vercel.app" target="_blank" rel="noopener noreferrer">
-                ShubhTech<span className="in">IN</span>
-              </a>{" "}
-              project
-            </p>
-            <InstallButton />
-            <a className="btn btn-accent" href="#board">
-              Start drawing
-            </a>
-          </div>
-        </div>
-      </header>
+      <SiteHeader />
 
       <section className="hero wrap">
         <div className="hero-main">
@@ -70,77 +33,36 @@ export default function Home() {
         </div>
         <div className="hero-side">
           <p>
-            Build a move step by step and play it back. Read both teams’ shape in metres and see who owns the space, live
-            as you drag.
+            A tactics board that understands the game. Build moves step by step, see the space and the rules live, and
+            quiz your players with one link.
           </p>
           <div className="hero-ctas">
-            <a className="btn btn-accent btn-lg" href="#board">
-              Open the board
+            <a className="btn btn-accent btn-lg" href="#sports">
+              Pick a sport
             </a>
             <a className="btn btn-line btn-lg" href="#features">
-              What it does
+              What’s special
             </a>
           </div>
         </div>
       </section>
 
-      <main id="board" className="wrap board-wrap">
-        <TacticsBoard />
-      </main>
-
-      <div className="ticker" aria-hidden="true">
-        <div className="ticker-run">
-          {[...TICKER, ...TICKER].map((w, i) => (
-            <span key={i}>
-              {w}
-              <i />
-            </span>
-          ))}
+      <section id="features" className="home-section wrap" aria-labelledby="features-title">
+        <div className="section-head">
+          <h2 id="features-title">What makes it different</h2>
+          <p>Hover a card, or tap it on your phone, to see more.</p>
         </div>
-      </div>
+        <FeatureCards />
+      </section>
 
-      <section id="features" className="feats wrap" aria-label="Features">
-        <article className="feat feat-big">
-          <span className="feat-badge" aria-hidden="true">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-              <path d="M7 5v14l11-7z" />
-            </svg>
-          </span>
-          <div>
-            <h2>Animated moves</h2>
-            <p>
-              Up to 12 steps per move. Drag players to where they go next and Tactora animates between steps. Play, pause,
-              loop at 0.5× to 2×, then save it as a smooth MP4.
-            </p>
-          </div>
-        </article>
-        <article className="feat">
-          <h3>Space control</h3>
-          <p>A live map of who reaches each patch of grass first, with each team’s share of the pitch.</p>
-        </article>
-        <article className="feat">
-          <h3>Shape in metres</h3>
-          <p>Defensive line height, width, length and the gaps between lines, drawn on the pitch.</p>
-        </article>
-        <article className="feat">
-          <h3>Offside, live</h3>
-          <p>The offside line moves with the team on the ball, and offside players get flagged.</p>
-        </article>
-        <article className="feat feat-accent">
-          <h3>Share in one link</h3>
-          <p>Every step, zone and mark packed into the URL. Nothing is stored on a server.</p>
-        </article>
-        <article id="keys" className="feat feat-keys">
-          <h3>Keyboard first</h3>
-          <ul>
-            {KEYS.map(([k, label]) => (
-              <li key={k}>
-                <kbd>{k}</kbd>
-                {label}
-              </li>
-            ))}
-          </ul>
-        </article>
+      <section id="sports" className="home-section wrap" aria-labelledby="sports-title">
+        <div className="section-head">
+          <h2 id="sports-title">Choose your sport</h2>
+          <p>
+            Each board has real dimensions and its own set-ups. <Link href="/board">Open your last board</Link>
+          </p>
+        </div>
+        <SportTiles />
       </section>
 
       <SiteFooter />
