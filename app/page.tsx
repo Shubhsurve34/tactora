@@ -4,6 +4,9 @@ import { LegacyLink } from "@/components/LegacyLink";
 import { SiteFooter } from "@/components/LegalPage";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SportTiles } from "@/components/SportTiles";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function Home() {
   return (

@@ -69,7 +69,11 @@ export function SiteFooter() {
         <a href="/contact#feedback">Send feedback</a>
       </nav>
       <p>
-        Tactora is part of{" "}
+        Made by{" "}
+        <a href={SITE.portfolio} target="_blank" rel="author noopener">
+          Shubham Surve
+        </a>
+        {" · part of "}
         <a href={SITE.portfolio} target="_blank" rel="noopener noreferrer">
           ShubhTech<span className="in">IN</span>
         </a>
